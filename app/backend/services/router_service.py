@@ -3,7 +3,8 @@ Query router service — classifies user messages to decide whether code retriev
 Uses fast heuristics; no LLM call needed per query.
 
 Classification tiers (evaluated in order, first match wins):
-  1. Tiny messages with no code keywords → "general"  (length guard, O(1))
+  1. Tiny messages with no code keywords → general/follow_up pattern check,
+     else "code" (length guard, O(1))
   2. General/conversational regex patterns → "general"
   3. Code keyword fast-path → "code"                  (skip follow-up check)
   4. Follow-up regex patterns (only when history exists) → "follow_up"
@@ -125,9 +126,12 @@ class RouterService:
                         if re.search(pattern, msg):
                             logger.debug(f"Intent: follow_up (short) | {message[:60]}")
                             return "follow_up"
-                # Short message, no code keywords, no follow-up pattern → general
-                logger.debug(f"Intent: general (short, no code kw) | {message[:60]}")
-                return "general"
+                # No conversational pattern matched: fall through to the "code"
+                # default. Short questions like "summarize this repo" or "explain
+                # auth flow" have no keyword but still need the repo searched —
+                # a "general" intent would answer them with no tools at all.
+                logger.debug(f"Intent: code (short, no pattern) | {message[:60]}")
+                return "code"
 
         # ── Tier 2: general pattern match (longer messages) ──────────────────
         for pattern in _GENERAL_PATTERNS:
