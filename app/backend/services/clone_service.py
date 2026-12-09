@@ -197,7 +197,11 @@ class CloneService:
         and the final result onto `events` for the async generator to consume."""
         try:
             process = subprocess.Popen(
-                ["git", "clone", "--depth", "1", "--progress", clone_url, str(clone_dir)],
+                # core.autocrlf=false: keep the repo's own line endings. With the
+                # Windows default (true) every file is checked out CRLF, which the
+                # chunker and read_file tool would otherwise see as foreign text.
+                ["git", "-c", "core.autocrlf=false", "clone", "--depth", "1",
+                 "--progress", clone_url, str(clone_dir)],
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.PIPE,
             )

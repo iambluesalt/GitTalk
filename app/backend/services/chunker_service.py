@@ -12,6 +12,26 @@ from logger import logger
 from services.treesitter_service import TreeSitterService, treesitter_service
 
 
+# Lines longer than this are cut short before a chunk is stored or embedded:
+# base64 images in notebooks, minified bundles, inline data blobs. They carry
+# no searchable meaning and can't be split at line boundaries, so one of them
+# would make a chunk thousands of tokens long (slow to embed, and padding its
+# whole embedding batch to the model's full context). Line count is kept, so
+# line numbers stay correct.
+MAX_LINE_CHARS = 1000
+_KEPT_LINE_CHARS = 200
+
+
+def _cap_long_lines(text: str) -> str:
+    if len(text) <= MAX_LINE_CHARS:  # no line can be too long
+        return text
+    return "\n".join(
+        line if len(line) <= MAX_LINE_CHARS
+        else f"{line[:_KEPT_LINE_CHARS]} … [{len(line) - _KEPT_LINE_CHARS} chars omitted]"
+        for line in text.split("\n")
+    )
+
+
 @dataclass
 class CodeChunk:
     """A chunk of code or text ready for embedding."""
@@ -318,7 +338,9 @@ class CodeChunker:
         self, file_path: str, source_bytes: bytes, language: str
     ) -> list[CodeChunk]:
         """Chunk a non-code file (markdown, yaml, json, etc.) using text splitting."""
-        text = source_bytes.decode("utf-8", errors="replace")
+        # Normalise CRLF so the "\n\n" paragraph split works on Windows
+        # checkouts too; line count (and so line numbers) is unchanged.
+        text = source_bytes.decode("utf-8", errors="replace").replace("\r\n", "\n")
         if not text.strip():
             return []
 
@@ -387,7 +409,19 @@ class CodeChunker:
                     chunk_type="text",
                 ))
 
-        return chunks
+        # A single paragraph can still exceed the cap (lockfiles, long lists).
+        # Split those along lines: an oversized chunk embeds poorly and pads
+        # its whole embedding batch to the model's full context length.
+        capped: list[CodeChunk] = []
+        for chunk in chunks:
+            if chunk.token_estimate > self.max_tokens:
+                capped.extend(self._split_text_by_lines(
+                    chunk.text, file_path, language, None, None,
+                    chunk.line_start, "text",
+                ))
+            else:
+                capped.append(chunk)
+        return capped
 
     def _make_chunk(
         self,
@@ -401,6 +435,7 @@ class CodeChunker:
         chunk_type: str,
     ) -> CodeChunk:
         """Create a CodeChunk with a unique ID and contextual header."""
+        text = _cap_long_lines(text)
         contextualized = self._add_context_header(
             text, file_path, language, function_name, class_name, chunk_type
         )
