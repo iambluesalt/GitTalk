@@ -41,6 +41,28 @@ def result_to_reference(result: SearchResult) -> CodeReference:
     )
 
 
+_BREADCRUMB = "# ... continued from:"
+
+
+def _numbered_text(result: SearchResult) -> str:
+    """Prefix each line with its line number in the file, as read_file does.
+
+    Without numbers the model has to count lines through a long chunk to cite
+    them, and its citations drift (off by ~10 lines on a 90-line class). A
+    continuation chunk's leading breadcrumb is not a source line, so it stays
+    unnumbered. If the text and the span don't line up (results merged across
+    a gap), the text is returned as-is rather than numbered wrongly.
+    """
+    lines = result.text.split("\n")
+    head: list[str] = []
+    if lines and lines[0].startswith(_BREADCRUMB):
+        head, lines = lines[:1], lines[1:]
+    span = result.line_end - result.line_start + 1
+    if len(lines) != span or any(line.startswith(_BREADCRUMB) for line in lines):
+        return result.text
+    return "\n".join(head + [f"{result.line_start + i}\t{line}" for i, line in enumerate(lines)])
+
+
 def format_search_results(results: list[SearchResult]) -> str:
     """Render search results as numbered, fenced code blocks for the model."""
     if not results:
@@ -55,7 +77,7 @@ def format_search_results(results: list[SearchResult]) -> str:
         if label:
             header += f" — {label}"
 
-        body = result.text
+        body = _numbered_text(result)
         remaining = SEARCH_RESULT_MAX_CHARS - used - len(header) - len(result.language) - 10
         if remaining <= 0:
             parts.append(f"... ({len(results) - i + 1} more results omitted)")

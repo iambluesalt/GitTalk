@@ -322,3 +322,32 @@ def test_result_to_reference_truncates_snippet():
     ref = result_to_reference(_make_search_result(text="z" * 2000))
     assert len(ref.code_snippet) == 500
     assert ref.file_path == "src/auth.py"
+
+
+# ── search results carry real line numbers ───────────────────────────────────
+
+def test_search_results_number_each_line_from_line_start():
+    """The model cites lines; numbering them stops it miscounting long chunks."""
+    from services.agent_tools import format_search_results
+
+    text = "def backward(self):\n    topo = []\n    visited = set()"
+    out = format_search_results([_make_search_result(line_start=54, line_end=56, text=text)])
+    assert "54\tdef backward(self):" in out
+    assert "56\t    visited = set()" in out
+
+
+def test_continuation_breadcrumb_is_not_numbered():
+    from services.agent_tools import format_search_results
+
+    text = "# ... continued from: def big():\n    x = 1\n    return x"
+    out = format_search_results([_make_search_result(line_start=40, line_end=41, text=text)])
+    assert "\n# ... continued from: def big():\n40\t    x = 1\n41\t    return x" in out
+
+
+def test_mismatched_span_is_left_unnumbered():
+    """Merged results can skip lines; wrong numbers are worse than none."""
+    from services.agent_tools import format_search_results
+
+    text = "line a\nline b"
+    out = format_search_results([_make_search_result(line_start=10, line_end=20, text=text)])
+    assert "line a\nline b" in out and "\t" not in out
