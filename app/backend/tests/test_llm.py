@@ -151,35 +151,6 @@ def test_make_groq_raises_when_not_configured(llm, monkeypatch):
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# stream_chat
-# ═══════════════════════════════════════════════════════════════════════════════
-
-async def test_stream_chat_yields_tokens(llm, monkeypatch):
-    fake = FakeListChatModel(responses=["Hi!"])
-    monkeypatch.setattr(llm, "get_chat_model", lambda *_a, **_kw: fake)
-
-    tokens = [t async for t in llm.stream_chat([{"role": "user", "content": "q"}])]
-
-    assert "".join(tokens) == "Hi!"
-    assert "" not in tokens
-
-
-async def test_stream_chat_skips_empty_chunks(llm, monkeypatch):
-    """Empty content chunks must not be forwarded as empty tokens."""
-    class _EmptyThenReal(FakeListChatModel):
-        async def _astream(self, *args, **kwargs):
-            for text in ("", "real", ""):
-                yield ChatGenerationChunk(message=AIMessageChunk(content=text))
-
-    monkeypatch.setattr(
-        llm, "get_chat_model", lambda *_a, **_kw: _EmptyThenReal(responses=["x"])
-    )
-
-    tokens = [t async for t in llm.stream_chat([{"role": "user", "content": "q"}])]
-    assert tokens == ["real"]
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
 # Hybrid fallback semantics
 #
 # We rely on RunnableWithFallbacks.astream pulling the *first* chunk inside its
@@ -187,6 +158,15 @@ async def test_stream_chat_skips_empty_chunks(llm, monkeypatch):
 # fails mid-stream propagates. That matches the previous hand-rolled behaviour,
 # so it is pinned here.
 # ═══════════════════════════════════════════════════════════════════════════════
+
+
+async def _stream_text(llm):
+    """Stream the routed chat model's text the way the agent consumes it."""
+    from services.llm_service import _chunk_text
+
+    async for chunk in llm.get_chat_model().astream([{"role": "user", "content": "q"}]):
+        if text := _chunk_text(chunk):
+            yield text
 
 async def test_hybrid_falls_back_when_cloud_fails_immediately(llm, monkeypatch):
     monkeypatch.setattr("services.llm_service.settings.LLM_PROVIDER", "hybrid")
@@ -199,7 +179,7 @@ async def test_hybrid_falls_back_when_cloud_fails_immediately(llm, monkeypatch):
     )
     monkeypatch.setattr(llm, "_cloud_configured", lambda: True)
 
-    tokens = [t async for t in llm.stream_chat([{"role": "user", "content": "q"}])]
+    tokens = [t async for t in _stream_text(llm)]
     assert "".join(tokens) == "local"
 
 
@@ -217,7 +197,7 @@ async def test_hybrid_propagates_when_cloud_fails_mid_stream(llm, monkeypatch):
 
     tokens = []
     with pytest.raises(Exception):
-        async for t in llm.stream_chat([{"role": "user", "content": "q"}]):
+        async for t in _stream_text(llm):
             tokens.append(t)
 
     assert "".join(tokens) == "cl"  # partial primary output, no fallback restart

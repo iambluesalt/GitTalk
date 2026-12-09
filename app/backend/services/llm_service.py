@@ -5,7 +5,7 @@ Routes between Ollama (local) and Groq (cloud) with automatic fallback.
 import re
 import time
 from functools import partial
-from typing import Any, AsyncGenerator, Sequence
+from typing import Any, Sequence
 
 import httpx
 from langchain_core.language_models import BaseChatModel
@@ -227,24 +227,6 @@ class LLMService:
                 bound = bound.with_listeners(on_error=partial(_note_failure, name))
             chain.append(bound)
         return chain
-
-    async def stream_chat(
-        self,
-        messages: list[dict[str, str]],
-        model_override: str | None = None,
-    ) -> AsyncGenerator[str, None]:
-        """
-        Stream chat completion tokens.
-
-        Args:
-            messages: Chat messages in OpenAI format.
-            model_override: Optional 'provider:model' string.
-        """
-        model = self.get_chat_model(model_override)
-        async for chunk in model.astream(messages):
-            token = _chunk_text(chunk)
-            if token:
-                yield token
 
     async def generate_title(self, user_message: str) -> str:
         """
