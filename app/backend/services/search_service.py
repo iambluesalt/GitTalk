@@ -1,14 +1,21 @@
 """
 Hybrid search service combining vector similarity and BM25 full-text search.
-Uses Reciprocal Rank Fusion (RRF) to merge results from both search methods.
+
+Uses LanceDB's native hybrid query: one vector search and one FTS search run in
+parallel and are fused with LanceDB's built-in Reciprocal Rank Fusion reranker.
 """
-from collections import defaultdict
+from lancedb.rerankers import RRFReranker
 
 from config import settings
 from logger import logger
 from models import SearchResult
 from storage.vector_db import vector_db
 from services.embedding_service import embedding_service
+
+
+# score = sum(1 / (K + rank)) over the vector and FTS rankings. return_score="all"
+# keeps each row's FTS `_score`, which is how we tell that FTS matched nothing.
+_RRF_RERANKER = RRFReranker(K=60, return_score="all")
 
 
 class SearchService:
@@ -60,71 +67,29 @@ class SearchService:
         query_vector: list[float],
         limit: int,
     ) -> list[SearchResult]:
-        """Run both vector and FTS searches, merge with RRF."""
+        """Native LanceDB hybrid query: vector + FTS, fused with RRF.
+
+        Raises if the table has no FTS index; the caller falls back to vector-only.
+        """
         table = vector_db.get_or_create_table(project_id)
+        rows = (
+            table.search(query_type="hybrid")
+            .vector(query_vector)
+            .text(query)
+            .rerank(_RRF_RERANKER)
+            .limit(limit)
+            .to_list()
+        )
 
-        # Vector search — returns rows with _distance (lower = more similar)
-        vector_rows = table.search(query_vector).limit(limit).to_list()
-
-        # FTS search — returns rows with _score (higher = more relevant)
-        fts_rows = table.search(query, query_type="fts").limit(limit).to_list()
-
-        if not fts_rows:
+        if not any(row.get("_score") is not None for row in rows):
+            # FTS matched nothing, so the fused order is just the vector order:
+            # score by distance, exactly as a vector-only search would.
             logger.debug("FTS returned no results, using vector results only")
-            return self._rows_to_results(vector_rows, score_field="_distance", invert=True)
+            return self._rows_to_results(rows, score_field="_distance", invert=True)
 
-        return self._rrf_merge(vector_rows, fts_rows)
-
-    def _rrf_merge(
-        self,
-        vector_rows: list[dict],
-        fts_rows: list[dict],
-        k: int = 60,
-    ) -> list[SearchResult]:
-        """
-        Reciprocal Rank Fusion: score[id] = sum(1 / (k + rank + 1)) across lists.
-
-        Both lists are assumed to already be sorted by their respective relevance.
-        """
-        scores: dict[str, float] = defaultdict(float)
-        row_map: dict[str, dict] = {}
-
-        for rank, row in enumerate(vector_rows):
-            chunk_id = row.get("id", "")
-            scores[chunk_id] += 1.0 / (k + rank + 1)
-            row_map[chunk_id] = row
-
-        for rank, row in enumerate(fts_rows):
-            chunk_id = row.get("id", "")
-            scores[chunk_id] += 1.0 / (k + rank + 1)
-            if chunk_id not in row_map:
-                row_map[chunk_id] = row
-
-        sorted_ids = sorted(scores, key=lambda cid: scores[cid], reverse=True)
-
-        # Normalize scores to 0-1 range
-        max_score = scores[sorted_ids[0]] if sorted_ids else 1.0
-        min_score = scores[sorted_ids[-1]] if sorted_ids else 0.0
-        score_range = max_score - min_score if max_score != min_score else 1.0
-
-        results = []
-        for chunk_id in sorted_ids:
-            row = row_map[chunk_id]
-            normalized = (scores[chunk_id] - min_score) / score_range
-            results.append(SearchResult(
-                chunk_id=chunk_id,
-                text=row.get("text", ""),
-                file_path=row.get("file_path", ""),
-                language=row.get("language", ""),
-                function_name=row.get("function_name", ""),
-                class_name=row.get("class_name", ""),
-                line_start=row.get("line_start", 0),
-                line_end=row.get("line_end", 0),
-                chunk_type=row.get("chunk_type", ""),
-                relevance_score=round(normalized, 3),
-            ))
-
-        return results
+        # Raw RRF scores sit in a narrow band (~0.016-0.033 with K=60); min-max
+        # normalise them to 0-1 so MIN_RELEVANCE_SCORE keeps its meaning.
+        return self._rows_to_results(rows, score_field="_relevance_score", normalize=True)
 
     def _do_vector_only_search(
         self,
@@ -142,13 +107,25 @@ class SearchService:
         rows: list[dict],
         score_field: str = "_distance",
         invert: bool = False,
+        normalize: bool = False,
     ) -> list[SearchResult]:
-        """Convert raw LanceDB rows to SearchResult list."""
-        results = []
-        for row in rows:
-            raw_score = row.get(score_field, 0.0)
-            relevance = 1.0 / (1.0 + raw_score) if invert else raw_score
-            results.append(SearchResult(
+        """Convert raw LanceDB rows to a SearchResult list.
+
+        invert: map a distance (lower = better) to 1 / (1 + distance).
+        normalize: min-max scale the scores to 0-1 (best = 1, worst = 0).
+        """
+        raw = [row.get(score_field) or 0.0 for row in rows]
+        if invert:
+            scores = [1.0 / (1.0 + s) for s in raw]
+        elif normalize and raw:
+            low, high = min(raw), max(raw)
+            span = (high - low) or 1.0
+            scores = [round((s - low) / span, 3) for s in raw]
+        else:
+            scores = raw
+
+        return [
+            SearchResult(
                 chunk_id=row.get("id", ""),
                 text=row.get("text", ""),
                 file_path=row.get("file_path", ""),
@@ -158,9 +135,10 @@ class SearchService:
                 line_start=row.get("line_start", 0),
                 line_end=row.get("line_end", 0),
                 chunk_type=row.get("chunk_type", ""),
-                relevance_score=relevance,
-            ))
-        return results
+                relevance_score=score,
+            )
+            for row, score in zip(rows, scores)
+        ]
 
 
 # Global instance

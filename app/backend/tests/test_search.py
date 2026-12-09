@@ -1,56 +1,68 @@
 """
 Tests for the hybrid search service (search_service.py).
 
-LanceDB and the embedding service are mocked — no Ollama or real DB needed.
+The hybrid path runs against a real LanceDB table in a temp dir (LanceDB's
+native hybrid query + RRF reranker can't be meaningfully mocked). Embeddings
+are fake deterministic vectors — no embedding model needed.
 """
-import uuid
-from collections import defaultdict
+import math
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from helpers import _fake_vector, EMBED_DIM
+from helpers import _fake_vector
+
+
+PROJECT = "proj-1"
+
+# The fake embedding service embeds every query as _fake_vector(0).
+QUERY_VECTOR = _fake_vector(0)
 
 
 # ── helpers ───────────────────────────────────────────────────────────────────
 
-def _make_row(chunk_id=None, text="some code", file_path="src/foo.py",
-              language="python", function_name="foo", class_name="",
-              line_start=1, line_end=10, chunk_type="function",
-              distance=0.1, fts_score=1.0):
-    row = {
-        "id": chunk_id or str(uuid.uuid4()),
+def _far_vector(seed: int) -> list[float]:
+    """A vector well away from QUERY_VECTOR (and from every _fake_vector)."""
+    return [math.cos(seed * 1.7 + i * 0.29) * 3.0 for i in range(len(QUERY_VECTOR))]
+
+
+def _chunk(chunk_id, text, vector, function_name="", file_path="src/foo.py",
+           line_start=1, line_end=10):
+    return {
+        "id": chunk_id,
         "text": text,
+        "vector": vector,
         "file_path": file_path,
-        "language": language,
+        "language": "python",
         "function_name": function_name,
-        "class_name": class_name,
+        "class_name": "",
         "line_start": line_start,
         "line_end": line_end,
-        "chunk_type": chunk_type,
-        "_distance": distance,
-        "_score": fts_score,
+        "chunk_type": "function",
     }
-    return row
 
 
-def _make_table(vector_rows, fts_rows=None, fts_raises=False):
-    """Build a MagicMock that looks like a LanceDB table."""
-    table = MagicMock()
+def _store(vdb, chunks, fts=True):
+    """Write chunks into the project's table, optionally building the FTS index."""
+    assert vdb.add_embeddings(
+        PROJECT,
+        embeddings=[c["vector"] for c in chunks],
+        documents=[c["text"] for c in chunks],
+        metadatas=chunks,
+        ids=[c["id"] for c in chunks],
+    )
+    if fts:
+        assert vdb.create_fts_index(PROJECT)
 
-    def search_side_effect(query, **kwargs):
-        mock_q = MagicMock()
-        if kwargs.get("query_type") == "fts":
-            if fts_raises:
-                mock_q.limit.return_value.to_list.side_effect = RuntimeError("FTS error")
-            else:
-                mock_q.limit.return_value.to_list.return_value = fts_rows or []
-        else:
-            mock_q.limit.return_value.to_list.return_value = vector_rows
-        return mock_q
 
-    table.search.side_effect = search_side_effect
-    return table
+def _filler(n, start=0):
+    """Chunks with neutral text, increasingly far from the query vector."""
+    return [
+        _chunk(f"fill{i}", f"def helper_{i}(): return {i}", _fake_vector(i + 1),
+               function_name=f"helper_{i}", line_start=100 + i * 10,
+               line_end=105 + i * 10)
+        for i in range(start, start + n)
+    ]
 
 
 @pytest.fixture()
@@ -59,94 +71,188 @@ def search_svc():
     return SearchService()
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# Basic hybrid search
-# ═══════════════════════════════════════════════════════════════════════════════
-
-async def test_hybrid_search_returns_results(search_svc, fake_embedding_service):
-    row = _make_row(text="def authenticate(user): ...", function_name="authenticate")
-    table = _make_table([row], [row])
-
-    with patch("services.search_service.vector_db") as mock_vdb, \
+@pytest.fixture()
+def patched(test_vector_db, fake_embedding_service):
+    """Point search_service at the temp VectorDB and the fake embedder."""
+    with patch("services.search_service.vector_db", test_vector_db), \
          patch("services.search_service.embedding_service", fake_embedding_service):
-        mock_vdb.table_exists.return_value = True
-        mock_vdb.get_or_create_table.return_value = table
+        yield test_vector_db
 
-        results = await search_svc.hybrid_search("proj-1", "authentication function")
 
-    assert len(results) >= 1
+# ═══════════════════════════════════════════════════════════════════════════════
+# Native hybrid search (real LanceDB)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+async def test_hybrid_search_returns_results(search_svc, patched):
+    _store(patched, [
+        _chunk("auth", "def authenticate(user): check password", QUERY_VECTOR,
+               function_name="authenticate"),
+        *_filler(5),
+    ])
+
+    results = await search_svc.hybrid_search(PROJECT, "authenticate user")
+
+    assert results
     assert results[0].function_name == "authenticate"
 
 
-async def test_hybrid_search_result_fields(search_svc, fake_embedding_service):
-    """Each SearchResult must have all expected fields populated."""
-    row = _make_row(file_path="auth/jwt.py", line_start=5, line_end=20,
-                    language="python", chunk_type="function")
-    table = _make_table([row], [row])
+async def test_hybrid_search_result_fields(search_svc, patched):
+    """Each SearchResult must carry the stored metadata unchanged."""
+    _store(patched, [
+        _chunk("jwt", "def decode_jwt(token): verify signature", QUERY_VECTOR,
+               function_name="decode_jwt", file_path="auth/jwt.py",
+               line_start=5, line_end=20),
+        *_filler(3),
+    ])
 
-    with patch("services.search_service.vector_db") as mock_vdb, \
-         patch("services.search_service.embedding_service", fake_embedding_service):
-        mock_vdb.table_exists.return_value = True
-        mock_vdb.get_or_create_table.return_value = table
-        results = await search_svc.hybrid_search("proj-1", "jwt")
+    r = (await search_svc.hybrid_search(PROJECT, "decode jwt token"))[0]
 
-    r = results[0]
+    assert r.chunk_id == "jwt"
     assert r.file_path == "auth/jwt.py"
     assert r.line_start == 5
     assert r.line_end == 20
     assert r.language == "python"
-    assert 0.0 <= r.relevance_score <= 1.0
+    assert r.chunk_type == "function"
+    assert "verify signature" in r.text
+    assert r.relevance_score == 1.0  # ranked first by both searches
 
 
-async def test_hybrid_search_score_range(search_svc, fake_embedding_service):
-    """All relevance scores must be in [0, 1] after RRF normalisation."""
-    rows = [_make_row(chunk_id=str(i), distance=i * 0.05) for i in range(10)]
-    table = _make_table(rows, rows)
+async def test_top_in_both_lists_ranks_first(search_svc, patched):
+    """A chunk ranked #1 by BOTH vector and FTS must come out on top."""
+    _store(patched, [
+        *_filler(6),
+        _chunk("top", "def rotate_keys(): fallback signers", QUERY_VECTOR,
+               function_name="rotate_keys"),
+    ])
 
-    with patch("services.search_service.vector_db") as mock_vdb, \
-         patch("services.search_service.embedding_service", fake_embedding_service):
-        mock_vdb.table_exists.return_value = True
-        mock_vdb.get_or_create_table.return_value = table
-        results = await search_svc.hybrid_search("proj-1", "code")
+    results = await search_svc.hybrid_search(PROJECT, "rotate keys fallback signers")
 
-    for r in results:
-        assert 0.0 <= r.relevance_score <= 1.0
+    assert results[0].chunk_id == "top"
 
 
-async def test_hybrid_search_respects_n_results(search_svc, fake_embedding_service):
-    """Result count must not exceed the requested n_results."""
-    rows = [_make_row(chunk_id=str(i)) for i in range(20)]
-    table = _make_table(rows, rows)
+async def test_fts_only_match_is_included(search_svc, patched):
+    """RRF returns the union: a keyword hit outside the vector top-k still makes it."""
+    _store(patched, [
+        _chunk("vec", "def nearest(): pass", QUERY_VECTOR),
+        _chunk("kw", "def zebra_unicorn_parser(): pass", _far_vector(1)),
+        *_filler(10),
+    ])
+    # Sanity: "kw" is far outside the 4 nearest vectors.
+    nearest = patched.get_or_create_table(PROJECT).search(QUERY_VECTOR).limit(4).to_list()
+    assert "kw" not in [row["id"] for row in nearest]
 
-    with patch("services.search_service.vector_db") as mock_vdb, \
-         patch("services.search_service.embedding_service", fake_embedding_service):
-        mock_vdb.table_exists.return_value = True
-        mock_vdb.get_or_create_table.return_value = table
-        results = await search_svc.hybrid_search("proj-1", "code", n_results=5)
+    with patch("services.search_service.settings") as mock_settings:
+        mock_settings.RETRIEVAL_CANDIDATES = 4
+        mock_settings.MIN_RELEVANCE_SCORE = 0.0
+        results = await search_svc.hybrid_search(PROJECT, "zebra_unicorn_parser", n_results=4)
 
-    assert len(results) <= 5
+    ids = [r.chunk_id for r in results]
+    assert "vec" in ids and "kw" in ids
+
+
+async def test_hybrid_scores_are_min_max_normalised(search_svc, patched):
+    """Raw RRF scores (~0.016-0.033) are rescaled: best = 1.0, worst = 0.0."""
+    _store(patched, [
+        _chunk(f"c{i}", f"def search_handler_{i}(): search query", _fake_vector(i))
+        for i in range(10)
+    ])
+
+    results = await search_svc.hybrid_search(PROJECT, "search query", n_results=10)
+
+    scores = [r.relevance_score for r in results]
+    assert scores == sorted(scores, reverse=True)
+    assert scores[0] == 1.0
+    assert scores[-1] == 0.0
+    assert all(0.0 <= s <= 1.0 for s in scores)
+
+
+async def test_hybrid_search_respects_n_results(search_svc, patched):
+    _store(patched, [
+        _chunk(f"c{i}", f"def code_{i}(): code", _fake_vector(i)) for i in range(20)
+    ])
+
+    results = await search_svc.hybrid_search(PROJECT, "code", n_results=5)
+
+    assert len(results) == 5
+
+
+async def test_no_fts_match_scores_by_distance(search_svc, patched):
+    """FTS matching nothing → vector order, scored 1 / (1 + distance)."""
+    _store(patched, [
+        _chunk("exact", "def alpha(): pass", QUERY_VECTOR),
+        *_filler(4),
+    ])
+
+    results = await search_svc.hybrid_search(PROJECT, "qqxzv nonexistentterm")
+
+    assert results[0].chunk_id == "exact"
+    assert results[0].relevance_score == pytest.approx(1.0)  # distance 0
+    assert all(0.0 < r.relevance_score <= 1.0 for r in results)
+    scores = [r.relevance_score for r in results]
+    assert scores == sorted(scores, reverse=True)
+
+
+async def test_min_relevance_filter(search_svc, patched):
+    """When MIN_RELEVANCE_SCORE > 0, the lowest-ranked results are dropped."""
+    _store(patched, [
+        _chunk(f"c{i}", f"def query_{i}(): query" if i < 3 else f"def other_{i}(): pass",
+               _fake_vector(i))
+        for i in range(10)
+    ])
+
+    with patch("services.search_service.settings") as mock_settings:
+        mock_settings.MAX_SEARCH_RESULTS = 10
+        mock_settings.RETRIEVAL_CANDIDATES = 30
+        mock_settings.MIN_RELEVANCE_SCORE = 0.5
+        results = await search_svc.hybrid_search(PROJECT, "query")
+
+    assert results
+    assert len(results) < 10
+    assert all(r.relevance_score >= 0.5 for r in results)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # FTS failure → vector-only fallback
 # ═══════════════════════════════════════════════════════════════════════════════
 
-async def test_fts_failure_falls_back_to_vector(search_svc, fake_embedding_service):
-    row = _make_row(function_name="fallback_fn")
-    table = _make_table([row], fts_raises=True)
+async def test_missing_fts_index_falls_back_to_vector(search_svc, patched):
+    """A table without an FTS index can't run hybrid; vector results still come back."""
+    _store(patched, [_chunk("v1", "def only_vector(): pass", QUERY_VECTOR),
+                     *_filler(3)], fts=False)
+
+    results = await search_svc.hybrid_search(PROJECT, "only vector")
+
+    assert results[0].chunk_id == "v1"
+    assert results[0].relevance_score == pytest.approx(1.0)
+
+
+async def test_hybrid_error_falls_back_to_vector(search_svc, fake_embedding_service):
+    row = {"id": "v1", "text": "code", "file_path": "a.py", "language": "python",
+           "function_name": "fallback_fn", "class_name": "", "line_start": 1,
+           "line_end": 2, "chunk_type": "function", "_distance": 0.25}
+    table = MagicMock()
+
+    def search(query=None, **kwargs):
+        if kwargs.get("query_type") == "hybrid":
+            raise RuntimeError("FTS error")
+        q = MagicMock()
+        q.limit.return_value.to_list.return_value = [row]
+        return q
+
+    table.search.side_effect = search
 
     with patch("services.search_service.vector_db") as mock_vdb, \
          patch("services.search_service.embedding_service", fake_embedding_service):
         mock_vdb.table_exists.return_value = True
         mock_vdb.get_or_create_table.return_value = table
-        results = await search_svc.hybrid_search("proj-1", "something")
+        results = await search_svc.hybrid_search(PROJECT, "something")
 
-    # Must not raise; should return at least 1 result from vector path
-    assert isinstance(results, list)
+    assert [r.function_name for r in results] == ["fallback_fn"]
+    assert results[0].relevance_score == pytest.approx(1 / 1.25)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# No table for project
+# No table / embedding failure
 # ═══════════════════════════════════════════════════════════════════════════════
 
 async def test_no_table_returns_empty(search_svc, fake_embedding_service):
@@ -158,10 +264,6 @@ async def test_no_table_returns_empty(search_svc, fake_embedding_service):
     assert results == []
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# Embedding failure
-# ═══════════════════════════════════════════════════════════════════════════════
-
 async def test_embed_failure_returns_empty(search_svc):
     bad_embed = MagicMock()
     bad_embed.embed_single = AsyncMock(return_value=[])
@@ -169,74 +271,6 @@ async def test_embed_failure_returns_empty(search_svc):
     with patch("services.search_service.vector_db") as mock_vdb, \
          patch("services.search_service.embedding_service", bad_embed):
         mock_vdb.table_exists.return_value = True
-        results = await search_svc.hybrid_search("proj-1", "query")
+        results = await search_svc.hybrid_search(PROJECT, "query")
 
     assert results == []
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# RRF merging correctness
-# ═══════════════════════════════════════════════════════════════════════════════
-
-def test_rrf_merge_top_result_gets_highest_score(search_svc):
-    """A chunk that ranks #1 in BOTH vector and FTS should have the highest score."""
-    shared_id = "top-chunk"
-    vector_rows = [_make_row(chunk_id=shared_id)] + \
-                  [_make_row(chunk_id=f"v{i}") for i in range(5)]
-    fts_rows    = [_make_row(chunk_id=shared_id)] + \
-                  [_make_row(chunk_id=f"f{i}") for i in range(5)]
-
-    results = search_svc._rrf_merge(vector_rows, fts_rows)
-    assert results[0].chunk_id == shared_id
-
-
-def test_rrf_merge_union_of_both_lists(search_svc):
-    """RRF result must include IDs from both vector and FTS lists."""
-    vector_rows = [_make_row(chunk_id="v1"), _make_row(chunk_id="v2")]
-    fts_rows    = [_make_row(chunk_id="f1"), _make_row(chunk_id="v1")]  # v1 in both
-
-    results = search_svc._rrf_merge(vector_rows, fts_rows)
-    result_ids = {r.chunk_id for r in results}
-    assert {"v1", "v2", "f1"}.issubset(result_ids)
-
-
-def test_rrf_merge_empty_fts(search_svc):
-    """Empty FTS list → only vector results returned."""
-    vector_rows = [_make_row(chunk_id="v1")]
-    results = search_svc._rrf_merge(vector_rows, [])
-    # _rrf_merge returns vector-only results when FTS is empty
-    # (the actual fallback path in _do_hybrid_search)
-    # Here we test the merge directly with empty fts
-    assert len(results) >= 1
-
-
-def test_rrf_merge_normalised_scores(search_svc):
-    """After RRF, all scores must be in [0.0, 1.0]."""
-    rows = [_make_row(chunk_id=str(i)) for i in range(8)]
-    results = search_svc._rrf_merge(rows, rows)
-    for r in results:
-        assert 0.0 <= r.relevance_score <= 1.0
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# MIN_RELEVANCE_SCORE filter
-# ═══════════════════════════════════════════════════════════════════════════════
-
-async def test_min_relevance_filter(search_svc, fake_embedding_service):
-    """When MIN_RELEVANCE_SCORE > 0, the lowest-ranked results are dropped."""
-    rows = [_make_row(chunk_id=str(i), distance=float(i)) for i in range(10)]
-    table = _make_table(rows, rows[:3])  # FTS only returns 3
-
-    with patch("services.search_service.vector_db") as mock_vdb, \
-         patch("services.search_service.embedding_service", fake_embedding_service), \
-         patch("services.search_service.settings") as mock_settings:
-        mock_settings.MAX_SEARCH_RESULTS = 8
-        mock_settings.RETRIEVAL_CANDIDATES = 30
-        mock_settings.MIN_RELEVANCE_SCORE = 0.5  # strict filter
-        mock_vdb.table_exists.return_value = True
-        mock_vdb.get_or_create_table.return_value = table
-
-        results = await search_svc.hybrid_search("proj-1", "query")
-
-    for r in results:
-        assert r.relevance_score >= 0.5
