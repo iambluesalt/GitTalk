@@ -20,9 +20,14 @@ from langchain_ollama import ChatOllama
 
 
 @pytest.fixture()
-def llm():
-    from services.llm_service import LLMService
-    return LLMService()
+def llm(monkeypatch):
+    from services import llm_service
+    # Independent of the developer's .env: Groq-only route, no Gemini key,
+    # and no cooldowns leaking between tests.
+    monkeypatch.setattr("services.llm_service.settings.LLM_ROUTE", "groq")
+    monkeypatch.setattr("services.llm_service.settings.GOOGLE_API_KEY", None)
+    monkeypatch.setattr(llm_service, "_cooldown_until", {})
+    return llm_service.LLMService()
 
 
 @pytest.fixture()
@@ -109,7 +114,9 @@ def test_get_chat_model_hybrid_attaches_fallback(llm, monkeypatch, cloud_setting
     monkeypatch.setattr("services.llm_service.settings.LLM_PROVIDER", "hybrid")
     model = llm.get_chat_model()
     assert isinstance(model, RunnableWithFallbacks)
-    assert isinstance(model.runnable, ChatGroq)
+    # Groq carries a rate-limit listener because a fallback follows it
+    assert isinstance(model.runnable.bound, ChatGroq)
+    assert model.runnable.bound.max_retries == 0
     assert isinstance(model.fallbacks[0], ChatOllama)
 
 
@@ -222,12 +229,25 @@ async def test_hybrid_propagates_when_cloud_fails_mid_stream(llm, monkeypatch):
 
 async def test_generate_title_falls_back_to_truncated_message(llm, monkeypatch):
     """If the fast model is unreachable, fall back to the first 60 chars."""
+    monkeypatch.setattr("services.llm_service.settings.LLM_PROVIDER", "hybrid")
     monkeypatch.setattr(
         "services.llm_service.settings.OLLAMA_BASE_URL", "http://127.0.0.1:1"
     )
     message = "How does the authentication middleware validate refresh tokens in this repo?"
     title = await llm.generate_title(message)
     assert title == message[:60].rstrip()
+
+
+async def test_generate_title_cloud_mode_skips_ollama(llm, monkeypatch):
+    """Cloud-only setups go straight to the fallback without touching Ollama."""
+    monkeypatch.setattr("services.llm_service.settings.LLM_PROVIDER", "cloud")
+
+    def _no_ollama(*args, **kwargs):
+        raise AssertionError("ChatOllama must not be built in cloud mode")
+
+    monkeypatch.setattr("services.llm_service.ChatOllama", _no_ollama)
+    message = "How does the authentication middleware validate refresh tokens in this repo?"
+    assert await llm.generate_title(message) == message[:60].rstrip()
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -305,3 +325,75 @@ async def test_list_models_ollama_down_returns_cloud_only(llm, monkeypatch):
 
     models = await llm.list_models()
     assert any(m["id"] == "cloud:gpt-4o-mini" for m in models)
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# LLM_ROUTE — cloud provider chain, failover, rate-limit cooldown
+# ═══════════════════════════════════════════════════════════════════════════════
+
+from langchain_core.language_models.chat_models import BaseChatModel  # noqa: E402
+from langchain_openai import ChatOpenAI  # noqa: E402
+
+
+class _RateLimitedModel(BaseChatModel):
+    """Fails like the Groq SDK does when the per-minute token budget is spent."""
+
+    calls: int = 0
+
+    @property
+    def _llm_type(self) -> str:
+        return "rate-limited-fake"
+
+    def _generate(self, *args, **kwargs):
+        self.calls += 1
+        raise RuntimeError("Error code: 413 - {'error': {'code': 'rate_limit_exceeded'}}")
+
+    def _stream(self, *args, **kwargs):
+        self.calls += 1
+        raise RuntimeError("Error code: 413 - {'error': {'code': 'rate_limit_exceeded'}}")
+        yield  # pragma: no cover
+
+
+@pytest.fixture()
+def two_pool_route(monkeypatch, cloud_settings):
+    monkeypatch.setattr("services.llm_service.settings.LLM_PROVIDER", "cloud")
+    monkeypatch.setattr("services.llm_service.settings.LLM_ROUTE", "groq,gemini")
+    monkeypatch.setattr("services.llm_service.settings.GOOGLE_API_KEY", "fake-google-key")
+
+
+def test_route_builds_groq_then_gemini(llm, two_pool_route):
+    model = llm.get_chat_model()
+    assert isinstance(model, RunnableWithFallbacks)
+    groq, gemini = model.runnable.bound, model.fallbacks[0].bound
+    assert isinstance(groq, ChatGroq) and groq.max_retries == 0  # fail fast to the next pool
+    assert isinstance(gemini, ChatOpenAI) and gemini.model_name == "gemini-3.5-flash-lite"
+
+
+def test_route_drops_provider_without_key(llm, two_pool_route, monkeypatch):
+    monkeypatch.setattr("services.llm_service.settings.GOOGLE_API_KEY", None)
+    assert isinstance(llm.get_chat_model(), ChatGroq)
+
+
+async def test_rate_limit_fails_over_and_starts_cooldown(llm, two_pool_route, monkeypatch):
+    from services import llm_service
+
+    limited = _RateLimitedModel()
+    monkeypatch.setattr(llm, "_make_groq", lambda **_kw: limited)
+    monkeypatch.setattr(llm, "_make_gemini", lambda **_kw: FakeListChatModel(responses=["ok"]))
+
+    chunks = [c async for c in llm.get_chat_model().astream("hi")]
+    assert "".join(c.content for c in chunks) == "ok"  # Gemini answered
+    assert limited.calls == 1
+    assert "groq" in llm_service._cooldown_until
+
+    # While Groq rests, the next turn goes straight to Gemini
+    assert isinstance(llm.get_chat_model(), FakeListChatModel)
+
+
+async def test_all_providers_resting_still_tries_them(llm, two_pool_route, monkeypatch):
+    import time
+    from services import llm_service
+
+    far = time.monotonic() + 999
+    monkeypatch.setattr(llm_service, "_cooldown_until", {"groq": far, "gemini": far})
+    assert isinstance(llm.get_chat_model(), RunnableWithFallbacks)

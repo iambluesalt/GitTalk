@@ -2,6 +2,9 @@
 LLM integration service backed by LangChain chat models.
 Routes between Ollama (local) and Groq (cloud) with automatic fallback.
 """
+import re
+import time
+from functools import partial
 from typing import Any, AsyncGenerator, Sequence
 
 import httpx
@@ -10,6 +13,7 @@ from langchain_core.messages import BaseMessage
 from langchain_core.runnables import Runnable
 from langchain_groq import ChatGroq
 from langchain_ollama import ChatOllama
+from langchain_openai import ChatOpenAI
 
 from config import settings
 from logger import logger
@@ -92,6 +96,26 @@ def _chunk_text(chunk: Any) -> str:
     return ""
 
 
+# Provider name -> monotonic time before which it is skipped. Set when a
+# provider answers 413/429 so the next turn goes straight to the next pool
+# instead of hitting a provider that is out of quota again.
+_cooldown_until: dict[str, float] = {}
+
+# Both SDKs (groq, openai) word API errors as "Error code: 429 - {...}"
+_STATUS_RE = re.compile(r"Error code: (\d{3})")
+
+
+def _note_failure(provider: str, run: Any) -> None:
+    """Listener for a failed provider call: start a cooldown on rate limits."""
+    match = _STATUS_RE.search(str(getattr(run, "error", "") or ""))
+    if match and match.group(1) in ("413", "429"):
+        _cooldown_until[provider] = time.monotonic() + settings.LLM_COOLDOWN_SECONDS
+        logger.warning(
+            f"LLM provider {provider} rate-limited ({match.group(1)}) — "
+            f"skipping it for {settings.LLM_COOLDOWN_SECONDS}s"
+        )
+
+
 # ============================================================================
 # LLM Service
 # ============================================================================
@@ -131,9 +155,10 @@ class LLMService:
             tools: Optional tools to bind. Bound to each provider *before* fallbacks
                    are composed — `RunnableWithFallbacks` has no `bind_tools`.
 
-        Hybrid mode returns Groq with an Ollama fallback attached — LangChain only
-        falls back if the primary fails before yielding its first chunk, which
-        matches the previous hand-rolled behaviour.
+        Cloud mode returns the LLM_ROUTE providers (e.g. Groq, then Gemini) as
+        a fallback chain; hybrid appends Ollama as the last resort. LangChain
+        only falls back if a provider fails before yielding its first chunk.
+        Providers that recently hit a rate limit are left out for a cooldown.
         """
         override_provider, override_model = self.parse_model_override(model_override)
         provider = override_provider or settings.LLM_PROVIDER
@@ -143,13 +168,57 @@ class LLMService:
 
         if provider == "ollama":
             return bind(self._make_ollama(model=override_model))
-        if provider == "cloud":
+        if override_model:
             return bind(self._make_groq(model=override_model))
 
-        # hybrid: cloud first (fast), Ollama as fallback
-        if self._cloud_configured():
-            return bind(self._make_groq()).with_fallbacks([bind(self._make_ollama())])
-        return bind(self._make_ollama())
+        # cloud: the LLM_ROUTE chain; hybrid: the same chain, Ollama last
+        chain = self._cloud_chain(bind, more_after=provider == "hybrid")
+        if provider == "hybrid":
+            chain.append(bind(self._make_ollama()))
+        if not chain:
+            # cloud with no usable provider: surface the configuration error
+            return bind(self._make_groq())
+        if len(chain) == 1:
+            return chain[0]
+        return chain[0].with_fallbacks(chain[1:])
+
+    def _cloud_providers(self) -> list[str]:
+        """LLM_ROUTE entries that have credentials, in route order."""
+        names = [n.strip().lower() for n in settings.LLM_ROUTE.split(",") if n.strip()]
+        usable = []
+        for name in names:
+            if name == "groq" and self._cloud_configured():
+                usable.append(name)
+            elif name == "gemini" and settings.GOOGLE_API_KEY:
+                usable.append(name)
+            elif name not in ("groq", "gemini"):
+                logger.warning(f"Unknown provider {name!r} in LLM_ROUTE — skipping")
+        return usable
+
+    def _cloud_chain(self, bind, more_after: bool) -> list[Runnable[Any, BaseMessage]]:
+        """
+        Build the cloud models for LLM_ROUTE, skipping providers in cooldown.
+
+        When anything follows a provider, its client gets max_retries=0: the
+        SDKs otherwise sleep and retry on 429s, which stalls a turn for tens of
+        seconds when the next pool could answer at once.
+        """
+        providers = self._cloud_providers()
+        now = time.monotonic()
+        # If every provider is resting, try them all anyway rather than fail
+        ready = [p for p in providers if _cooldown_until.get(p, 0.0) <= now] or providers
+        has_fallback = len(ready) > 1 or more_after
+
+        chain: list[Runnable[Any, BaseMessage]] = []
+        for i, name in enumerate(ready):
+            fail_fast = i < len(ready) - 1 or more_after
+            model = self._make_groq(fail_fast=fail_fast) if name == "groq" \
+                else self._make_gemini(fail_fast=fail_fast)
+            bound = bind(model)
+            if has_fallback:
+                bound = bound.with_listeners(on_error=partial(_note_failure, name))
+            chain.append(bound)
+        return chain
 
     async def stream_chat(
         self,
@@ -183,6 +252,10 @@ class LLMService:
             f"User message: {user_message[:300]}\n\n"
             "Reply with ONLY the title — no quotes, no punctuation at the end, no explanation."
         )
+        # Cloud-only setups have no local Ollama; a refused connection still
+        # costs seconds on Windows, so go straight to the fallback.
+        if settings.LLM_PROVIDER == "cloud":
+            return user_message[:60].rstrip()
         try:
             model = ChatOllama(
                 model=settings.OLLAMA_FAST_MODEL,
@@ -290,7 +363,19 @@ class LLMService:
             client_kwargs={"timeout": float(settings.OLLAMA_TIMEOUT)},
         )
 
-    def _make_groq(self, model: str | None = None) -> ChatGroq:
+    def _make_gemini(self, fail_fast: bool = False) -> ChatOpenAI:
+        """Build a Gemini client against Google's OpenAI-compatible endpoint."""
+        return ChatOpenAI(
+            model=settings.GEMINI_MODEL,
+            api_key=settings.GOOGLE_API_KEY,
+            base_url=settings.GEMINI_BASE_URL,
+            timeout=float(settings.CLOUD_TIMEOUT),
+            temperature=0.2,
+            streaming=True,
+            **({"max_retries": 0} if fail_fast else {}),
+        )
+
+    def _make_groq(self, model: str | None = None, fail_fast: bool = False) -> ChatGroq:
         """Build a ChatGroq client from the CLOUD_* settings."""
         if not self._cloud_configured():
             raise RuntimeError(
@@ -303,6 +388,7 @@ class LLMService:
             timeout=float(settings.CLOUD_TIMEOUT),
             temperature=0.2,
             streaming=True,
+            **({"max_retries": 0} if fail_fast else {}),
         )
 
 

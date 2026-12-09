@@ -9,7 +9,8 @@
 
 ## Features
 
-- **Privacy-first** — fully local by default; Ollama runs the LLM and embeddings on your hardware
+- **Runs without a GPU or Ollama** — embeddings run in-process on CPU via [fastembed](https://github.com/qdrant/fastembed) (ONNX Runtime); chat can use Groq, a local Ollama model, or both
+- **Privacy option** — set `LLM_PROVIDER=ollama` (and optionally `EMBEDDING_PROVIDER=ollama`) to keep everything on your hardware
 - **Agentic chat** — a [LangGraph](https://www.langchain.com/langgraph) tool-calling agent searches and reads the repo itself, hop by hop, instead of answering from one batch of pre-fetched chunks
 - **Hybrid search** — combines vector similarity (LanceDB) and BM25 full-text search, fused with Reciprocal Rank Fusion (RRF), exposed to the agent as a `search_codebase` tool
 - **AST-aware chunking** — Tree-sitter parses Python, JavaScript, TypeScript, Go, Java, Rust, C, and C++ into semantic chunks (functions, classes, blocks)
@@ -32,10 +33,10 @@
 | Metadata | SQLite (via `metadata_db.py`) |
 | Vectors | LanceDB + PyArrow |
 | Parsing | Tree-sitter (8 language grammars) |
-| Embeddings | `nomic-embed-text` via `langchain-ollama` |
-| LLM (primary) | Any Ollama model (default: `qwen2.5-coder:7b`) via `langchain-ollama` |
-| LLM (fast tasks) | `llama3.2:1b` via Ollama (title generation) |
-| LLM (cloud) | Groq via `langchain-groq` |
+| Embeddings | `nomic-ai/nomic-embed-text-v1.5` (768-dim, 8192-token context) via `fastembed` (ONNX, CPU) — default; or `nomic-embed-text` via `langchain-ollama` |
+| LLM (cloud) | Groq (e.g. `openai/gpt-oss-120b`) via `langchain-groq` |
+| LLM (local, optional) | Any Ollama model (default: `qwen2.5-coder:7b`) via `langchain-ollama` |
+| LLM (fast tasks, optional) | `llama3.2:1b` via Ollama (title generation; falls back to truncating the first message) |
 
 ---
 
@@ -43,7 +44,8 @@
 
 - **Node.js** ≥ 18
 - **Python** ≥ 3.11
-- **Ollama** — [ollama.com](https://ollama.com)
+- **Groq API key** — for `LLM_PROVIDER=cloud` (no local model needed)
+- **Ollama** (optional) — [ollama.com](https://ollama.com), only for local chat models or `EMBEDDING_PROVIDER=ollama`
 - A GitHub personal access token is optional but recommended for private repos and to avoid rate limits
 
 ---
@@ -67,7 +69,9 @@ venv\Scripts\activate        # Windows
 pip install -r app/requirements.txt
 ```
 
-### 3. Pull Ollama models
+### 3. (Optional) Pull Ollama models
+
+Skip this with the default `EMBEDDING_PROVIDER=fastembed` and `LLM_PROVIDER=cloud` — the embedding model (~0.5 GB) downloads to `data/models/` on first use.
 
 ```bash
 ollama serve                          # keep this running in a terminal
@@ -79,17 +83,21 @@ ollama pull llama3.2:1b               # fast model (title generation)
 
 ### 4. Configure (optional)
 
-Create a `.env` at the project root, or configure everything through the **Settings** page in the UI. The defaults work out of the box with Ollama alone — cloud settings are only needed if you want Groq in the mix.
+Create a `.env` at the project root, or configure everything through the **Settings** page in the UI. For a no-Ollama setup set `LLM_PROVIDER=cloud` and the Groq settings; embeddings need no configuration.
 
 ```env
+# ── Embeddings ───────────────────────────────────────────────────────
+EMBEDDING_PROVIDER=fastembed     # fastembed (in-process CPU) | ollama
+FASTEMBED_MODEL=nomic-ai/nomic-embed-text-v1.5
+
 # ── LLM ──────────────────────────────────────────────────────────────
-LLM_PROVIDER=hybrid              # ollama | cloud | hybrid
+LLM_PROVIDER=cloud               # ollama | cloud | hybrid (code default: hybrid)
 OLLAMA_BASE_URL=http://localhost:11434
 OLLAMA_MODEL=qwen2.5-coder:7b
 OLLAMA_FAST_MODEL=llama3.2:1b    # used for quick tasks like title generation
-OLLAMA_EMBED_MODEL=nomic-embed-text
+OLLAMA_EMBED_MODEL=nomic-embed-text  # only with EMBEDDING_PROVIDER=ollama
 
-# ── Cloud fallback (optional, Groq) ────────────────────────────────────
+# ── Cloud (optional, Groq) ────────────────────────────────────
 CLOUD_API_PROVIDER=Groq
 CLOUD_API_KEY=your-groq-key-here
 CLOUD_API_BASE_URL=https://api.groq.com/openai/v1
@@ -212,7 +220,7 @@ This avoids the round-trip cost of spinning up the agent for conversational mess
 │   │   │   ├── analyzer_service.py# Repo language/stats analysis
 │   │   │   ├── treesitter_service.py  # AST parsing (8 grammars)
 │   │   │   ├── chunker_service.py # Semantic chunking with overlap
-│   │   │   ├── embedding_service.py   # LangChain Ollama embeddings, task-prefixed + batched
+│   │   │   ├── embedding_service.py   # fastembed (ONNX/CPU) or Ollama embeddings, task-prefixed + batched
 │   │   │   ├── indexing_service.py    # Full indexing pipeline
 │   │   │   ├── repomap_service.py # Repo structure map for LLM context
 │   │   │   ├── search_service.py  # Hybrid vector + FTS + RRF (used by search_codebase tool)
@@ -292,7 +300,7 @@ This avoids the round-trip cost of spinning up the agent for conversational mess
 
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/api/health` | Service health — Ollama / cloud API status |
+| `GET` | `/api/health` | Service health — databases, embedding backend, Ollama / cloud API status |
 | `GET` | `/api/models` | List available chat models from all providers |
 | `GET` | `/api/config` | Read current configuration |
 | `PUT` | `/api/config` | Update configuration (persists to `.env`) |
@@ -325,6 +333,10 @@ pytest tests/ -v
 # Router benchmark (compares regex vs heuristic vs llama3.2:1b)
 python tests/benchmark_router.py
 # Results saved to tests/results/router_benchmark_latest.{txt,json}
+
+# Latency benchmark (needs the backend running and a cloned project)
+python tests/benchmark_latency.py --project-id <id>
+# Results saved to tests/results/latency_benchmark_latest.{txt,json}
 ```
 
 ---
@@ -335,16 +347,24 @@ All settings live in `config.py` and can be overridden via `.env` at the project
 
 | Variable | Default | Description |
 |---|---|---|
-| `LLM_PROVIDER` | `hybrid` | `ollama` · `cloud` · `hybrid` (cloud-first, Ollama fallback) |
+| `EMBEDDING_PROVIDER` | `fastembed` | `fastembed` (in-process ONNX on CPU) · `ollama` |
+| `FASTEMBED_MODEL` | `nomic-ai/nomic-embed-text-v1.5` | fastembed model (768-dim; keep `EMBEDDING_DIMENSIONS` in sync) |
+| `FASTEMBED_CACHE_DIR` | `data/models` | Where fastembed stores downloaded model files |
+| `EMBEDDING_DIMENSIONS` | `768` | Vector size; must match the embedding model |
+| `LLM_PROVIDER` | `hybrid` | `ollama` · `cloud` · `hybrid` (cloud-first, Ollama fallback). Use `cloud` when Ollama isn't installed |
 | `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama API base URL |
 | `OLLAMA_MODEL` | `qwen2.5-coder:7b` | Main chat model |
 | `OLLAMA_FAST_MODEL` | `llama3.2:1b` | Lightweight model for quick tasks (title generation) |
-| `OLLAMA_EMBED_MODEL` | `nomic-embed-text` | Embedding model |
+| `OLLAMA_EMBED_MODEL` | `nomic-embed-text` | Embedding model when `EMBEDDING_PROVIDER=ollama` |
 | `OLLAMA_TIMEOUT` | `120` | Ollama request timeout (seconds) |
 | `CLOUD_API_PROVIDER` | — | Display label for the cloud provider (e.g. `Groq`) |
 | `CLOUD_API_KEY` | — | Groq API key |
 | `CLOUD_API_BASE_URL` | — | Groq's OpenAI-compatible base URL |
 | `CLOUD_MODEL` | — | Groq model name |
+| `LLM_ROUTE` | `groq` | Ordered cloud provider chain (`groq`, `gemini`). The first is the default, the rest are fallbacks. Providers without keys are skipped |
+| `LLM_COOLDOWN_SECONDS` | `60` | How long a provider is skipped after a 413/429 rate limit |
+| `GOOGLE_API_KEY` | — | Gemini (AI Studio) key, used only if `gemini` is in `LLM_ROUTE` |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model, called through Google's OpenAI-compatible endpoint. Multi-hop tool calling currently fails (see Performance) |
 | `GITHUB_TOKEN` | — | Personal access token (avoids rate limits) |
 | `MAX_REPO_SIZE_MB` | `500` | Reject repos larger than this before cloning |
 | `MAX_CONTEXT_TOKENS` | `32768` | Total token budget per LLM request |
@@ -352,9 +372,39 @@ All settings live in `config.py` and can be overridden via `.env` at the project
 | `RETRIEVAL_CANDIDATES` | `30` | Candidates fetched before RRF re-ranking |
 | `CHUNK_MAX_TOKENS` | `1000` | Max tokens per code chunk |
 | `CHUNK_OVERLAP_LINES` | `3` | Line overlap between adjacent chunks |
-| `EMBEDDING_BATCH_SIZE` | `64` | Chunks sent per embedding request |
+| `EMBEDDING_BATCH_SIZE` | `64` | Chunks per embedding call (fastembed further splits into ONNX batches of 4) |
 | `MIN_RELEVANCE_SCORE` | `0.0` | Drop chunks below this RRF score (0 = keep all) |
 | `AGENT_MAX_TOOL_HOPS` | `6` | Max model↔tool round trips before the agent is forced to answer |
+
+---
+
+## Performance
+
+Measured with `tests/benchmark_latency.py` (raw output in `app/backend/tests/results/latency_benchmark_latest.{txt,json}`).
+
+**Setup:** `pallets/itsdangerous` (46 files indexed, 69 chunks on full index) · i7-12700F (20 logical cores), 15.9 GB RAM, Windows 11, Python 3.12 · embeddings `nomic-ai/nomic-embed-text-v1.5` via fastembed, CPU only, capped at **4 ONNX threads**, process at below-normal priority · LLM Groq `openai/gpt-oss-120b`, free tier.
+
+| Indexing (wall clock via `/api/index`) | Time | vs full |
+|---|---|---|
+| Full index (46 files, 69 chunks) | 149.82 s | — |
+| Re-index after modifying 5 files (9 chunks) | 14.30 s | 90.5% faster |
+| Re-index with zero changes | 2.21 s | 98.5% faster |
+
+| In-process latency (n=20, warm-up excluded) | p50 | p95 | max |
+|---|---|---|---|
+| Query embedding | 20.8 ms | 23.6 ms | 26.0 ms |
+| `hybrid_search` (embed + vector + BM25 + RRF) | 37.0 ms | 49.5 ms | 205.0 ms |
+
+From the latest run (2026-10-04 15:57). The previous run measured 19.5 / 21.6 / 22.5 ms for embedding and 36.1 / 41.4 / 58.4 ms for search. The first call loads the model and took 7–10 s; it's excluded from the table.
+
+**Chat:** not reported as a latency figure, because free-tier quotas dominate it.
+
+- **Groq only:** 4 of 10 agent turns failed with `413 rate_limit_exceeded`, because a single turn asks for 8.3k–10.9k tokens against an 8,000 tokens/minute cap. 1 more failed with a malformed tool call. The 5 that succeeded took 38.9–107.7 s to first token, mostly waiting on rate limits.
+- **`LLM_ROUTE=groq,gemini`:** failover worked, with Groq returning 413 and Gemini taking over in about 2.5–5 s. Every turn still failed. `gemini-3.5-flash-lite` rejects multi-hop tool calls without a `thought_signature` (not carried by the OpenAI-compatible client), and its free tier allows only 15 requests/minute.
+
+A paid Groq tier is needed for meaningful chat latency.
+
+Full-index time is bound by CPU embedding throughput. With every core in use, a spot check on this machine embedded about 2–3 chunks/s of roughly 600 tokens each.
 
 ---
 
@@ -362,6 +412,6 @@ All settings live in `config.py` and can be overridden via `.env` at the project
 
 - **Windows support** — the project is developed and tested on Windows. `safe_rmtree()` handles read-only files in cloned repos. Backend output encoding is UTF-8.
 - **First index** — large repositories (>100 MB) can take several minutes to index. Progress is streamed to the UI in real time.
-- **Re-indexing** — deleting and re-cloning a project is the current way to pick up upstream changes. Incremental re-indexing (hash-based diffing) is scaffolded in the DB layer and planned for a future release.
+- **Re-indexing is incremental** — every file is SHA-256 hashed; re-indexing only re-chunks and re-embeds new or changed files and drops chunks for deleted ones (`force_reindex` rebuilds everything). Picking up upstream commits still means re-cloning — there's no `git pull` step yet.
 - **`llama3.2:1b` is optional** — if it isn't pulled, title generation falls back to the first 60 characters of the user's message. Everything else keeps working.
 - **Cloud is Groq-specific** — the cloud path is built on `langchain-groq`, not a generic OpenAI-compatible client. Groq's API happens to be OpenAI-compatible, so `CLOUD_API_BASE_URL` still takes a full endpoint URL, but only Groq is tested/supported.

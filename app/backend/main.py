@@ -198,15 +198,12 @@ async def health_check():
         services["ollama"] = False
         services["cloud_api"] = False
 
-    # Check Ollama embed model
-    if settings.LLM_PROVIDER in ["ollama", "hybrid"]:
-        try:
-            from services.embedding_service import embedding_service
-            services["ollama_embed"] = await embedding_service.is_available()
-        except Exception:
-            services["ollama_embed"] = False
-    else:
-        services["ollama_embed"] = None
+    # Embeddings are needed for indexing and search whatever LLM_PROVIDER is
+    try:
+        from services.embedding_service import embedding_service
+        services["embedding"] = await embedding_service.is_available()
+    except Exception:
+        services["embedding"] = False
 
     # Overall status
     critical_services = ["metadata_db", "vector_db"]

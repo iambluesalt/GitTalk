@@ -1,8 +1,15 @@
 """
-Embedding service backed by LangChain's OllamaEmbeddings.
-Generates vector embeddings for code chunks.
+Embedding service for code chunks and search queries.
+
+Two interchangeable backends, selected by settings.EMBEDDING_PROVIDER:
+  - fastembed (default): ONNX Runtime on CPU, in-process, no server needed
+  - ollama: LangChain's OllamaEmbeddings against a local Ollama server
 """
+import asyncio
+import threading
+
 import httpx
+import numpy as np
 from langchain_ollama import OllamaEmbeddings
 
 from config import settings
@@ -22,10 +29,15 @@ TASK_PREFIXES: dict[str, tuple[str, str]] = {
     "nomic-embed": ("search_document: ", "search_query: "),
 }
 
+# Texts per ONNX forward pass. Attention memory grows with batch * seq_len^2
+# and chunks run to ~1500 tokens, so this stays small to bound peak RAM.
+FASTEMBED_INFERENCE_BATCH = 4
+
 
 def resolve_task_prefixes(model: str) -> tuple[str, str]:
     """Return the (document, query) prefixes an embedding model expects."""
-    name = model.strip().lower()
+    # Hugging Face ids carry an org prefix ("nomic-ai/nomic-embed-text-v1.5")
+    name = model.strip().lower().rsplit("/", 1)[-1]
     for family, prefixes in TASK_PREFIXES.items():
         if name.startswith(family):
             return prefixes
@@ -74,8 +86,77 @@ class PrefixedOllamaEmbeddings(OllamaEmbeddings):
         return results[0] if results else []
 
 
+class FastEmbedEmbeddings:
+    """
+    In-process CPU embeddings via fastembed (ONNX Runtime).
+
+    Exposes the async slice of the LangChain Embeddings interface that
+    EmbeddingService uses, with the same prefixes and truncation as
+    PrefixedOllamaEmbeddings. The model loads on first use and is cached for
+    the process; encoding runs in a worker thread so the event loop stays free.
+    """
+
+    def __init__(
+        self,
+        model: str,
+        cache_dir: str | None = None,
+        threads: int | None = None,
+        document_prefix: str = "",
+        query_prefix: str = "",
+    ):
+        self.model = model
+        self.cache_dir = cache_dir
+        self.threads = threads
+        self.document_prefix = document_prefix
+        self.query_prefix = query_prefix
+        self._model = None
+        self._lock = threading.Lock()
+
+    def _get_model(self):
+        if self._model is None:
+            with self._lock:
+                if self._model is None:
+                    from fastembed import TextEmbedding
+
+                    logger.info(f"Loading fastembed model '{self.model}'")
+                    self._model = TextEmbedding(
+                        self.model, cache_dir=self.cache_dir, threads=self.threads
+                    )
+        return self._model
+
+    def _encode(self, texts: list[str]) -> list[list[float]]:
+        model = self._get_model()
+        # Sort by length so each inference batch pads to similar sizes
+        order = sorted(range(len(texts)), key=lambda i: len(texts[i]))
+        vectors = list(
+            model.embed([texts[i] for i in order], batch_size=FASTEMBED_INFERENCE_BATCH)
+        )
+        out: list[list[float]] = [[] for _ in texts]
+        for pos, i in enumerate(order):
+            v = np.asarray(vectors[pos], dtype=np.float32)
+            # fastembed returns raw pooled vectors; Ollama L2-normalises, and
+            # LanceDB's default L2 metric only ranks like cosine on unit vectors
+            norm = float(np.linalg.norm(v))
+            out[i] = (v / norm if norm else v).tolist()
+        return out
+
+    async def load(self) -> None:
+        await asyncio.to_thread(self._get_model)
+
+    async def aembed_documents(self, texts: list[str]) -> list[list[float]]:
+        return await asyncio.to_thread(
+            self._encode, [f"{self.document_prefix}{_truncate(t)}" for t in texts]
+        )
+
+    async def aembed_query(self, text: str) -> list[float]:
+        results = await asyncio.to_thread(
+            self._encode, [f"{self.query_prefix}{_truncate(text)}"]
+        )
+        return results[0] if results else []
+
+
 class EmbeddingService:
-    """Generates embeddings via Ollama, batching and degrading gracefully."""
+    """Generates embeddings via fastembed or Ollama, batching and degrading gracefully."""
 
     MAX_EMBED_CHARS = MAX_EMBED_CHARS
 
@@ -84,28 +165,49 @@ class EmbeddingService:
         base_url: str | None = None,
         model: str | None = None,
         batch_size: int | None = None,
+        provider: str | None = None,
     ):
+        self.provider = provider or settings.EMBEDDING_PROVIDER
         self.base_url = (base_url or settings.OLLAMA_BASE_URL).rstrip("/")
-        self.model = model or settings.OLLAMA_EMBED_MODEL
+        default_model = (
+            settings.FASTEMBED_MODEL if self.provider == "fastembed"
+            else settings.OLLAMA_EMBED_MODEL
+        )
+        self.model = model or default_model
         self.batch_size = batch_size or settings.EMBEDDING_BATCH_SIZE
         self.timeout = settings.OLLAMA_TIMEOUT
 
         document_prefix, query_prefix = resolve_task_prefixes(self.model)
         if not document_prefix:
             logger.debug(f"No task prefixes registered for embed model '{self.model}'")
-        self.embeddings = PrefixedOllamaEmbeddings(
-            model=self.model,
-            base_url=self.base_url,
-            client_kwargs={"timeout": float(self.timeout)},
-            document_prefix=document_prefix,
-            query_prefix=query_prefix,
-        )
+        if self.provider == "fastembed":
+            self.embeddings = FastEmbedEmbeddings(
+                model=self.model,
+                cache_dir=str(settings.FASTEMBED_CACHE_DIR),
+                threads=settings.FASTEMBED_THREADS,
+                document_prefix=document_prefix,
+                query_prefix=query_prefix,
+            )
+        else:
+            self.embeddings = PrefixedOllamaEmbeddings(
+                model=self.model,
+                base_url=self.base_url,
+                client_kwargs={"timeout": float(self.timeout)},
+                document_prefix=document_prefix,
+                query_prefix=query_prefix,
+            )
+
+    def describe(self) -> str:
+        """Human-readable backend identity for logs and error messages."""
+        if self.provider == "fastembed":
+            return f"fastembed model '{self.model}'"
+        return f"Ollama model '{self.model}' at {self.base_url}"
 
     async def embed_texts(self, texts: list[str]) -> list[list[float]]:
         """
         Generate embeddings for a list of document texts, batching as needed.
 
-        LangChain sends the whole list to /api/embed in one request, so batching
+        Ollama receives the whole list in one /api/embed request, so batching
         stays here to keep individual requests bounded.
 
         Args:
@@ -142,7 +244,15 @@ class EmbeddingService:
         return await self.embeddings.aembed_query(text)
 
     async def is_available(self) -> bool:
-        """Check if Ollama and the embedding model are accessible."""
+        """Check the embedding backend can produce vectors."""
+        if self.provider == "fastembed":
+            try:
+                # Loads (on first run, downloads) the model; cached afterwards
+                await self.embeddings.load()
+                return True
+            except Exception as e:
+                logger.warning(f"fastembed model '{self.model}' unavailable: {e}")
+                return False
         try:
             async with httpx.AsyncClient(timeout=5) as client:
                 # Check Ollama is running

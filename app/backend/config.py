@@ -49,7 +49,28 @@ class Settings(BaseSettings):
     CLOUD_MODEL: str | None = None
     CLOUD_TIMEOUT: int = 120
 
+    # Gemini (Google AI Studio) via its OpenAI-compatible endpoint — a second
+    # cloud quota pool, used only when listed in LLM_ROUTE.
+    GOOGLE_API_KEY: str | None = None
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
+    GEMINI_BASE_URL: str = "https://generativelanguage.googleapis.com/v1beta/openai"
+
+    # Ordered cloud provider chain ("groq", "gemini"); the first is the default,
+    # the rest are tried in order when the one before it fails. Providers
+    # without credentials are dropped. Used by LLM_PROVIDER=cloud and hybrid
+    # (hybrid appends Ollama as the last resort).
+    LLM_ROUTE: str = "groq"
+    # Seconds a provider is skipped after a 413/429 rate-limit error
+    LLM_COOLDOWN_SECONDS: int = 60
+
     # Embeddings
+    # fastembed runs in-process on CPU (ONNX); ollama needs a running server.
+    EMBEDDING_PROVIDER: Literal["fastembed", "ollama"] = "fastembed"
+    FASTEMBED_MODEL: str = "nomic-ai/nomic-embed-text-v1.5"
+    FASTEMBED_CACHE_DIR: Path = _PROJECT_ROOT / "data" / "models"
+    # ONNX Runtime threads for fastembed; None uses every core. Lower it to
+    # keep indexing from pinning the whole CPU (slower, cooler).
+    FASTEMBED_THREADS: int | None = None
     OLLAMA_EMBED_MODEL: str = "nomic-embed-text"
     EMBEDDING_BATCH_SIZE: int = 64
     EMBEDDING_DIMENSIONS: int = 768  # nomic-embed-text dimensions

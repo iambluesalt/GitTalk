@@ -138,13 +138,13 @@ const SERVICE_INFO: Record<
     offlineHelp:
       "Configure Cloud Provider, API Key, API URL, and Model in the LLM Configuration section below, then save.",
   },
-  ollama_embed: {
+  embedding: {
     label: "Embedding Model",
     icon: Layers,
     critical: false,
     description: "Converts code chunks into vector embeddings for search.",
     offlineHelp:
-      "Run `ollama pull nomic-embed-text` to download the embedding model.",
+      "Default (fastembed) downloads the model on first use; check network or the data/models cache. With EMBEDDING_PROVIDER=ollama, run `ollama pull nomic-embed-text`.",
   },
 };
 
@@ -303,7 +303,7 @@ export default function SettingsPage() {
   const canIndex =
     services.metadata_db === true &&
     services.vector_db === true &&
-    (services.ollama_embed === true || services.ollama_embed === null);
+    (services.embedding === true || services.embedding === null);
 
   // ------ render ------
   return (

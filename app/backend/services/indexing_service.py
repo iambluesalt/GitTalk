@@ -186,9 +186,12 @@ class IndexingService:
                     event="error",
                     data={
                         "message": (
-                            f"Embedding model '{settings.OLLAMA_EMBED_MODEL}' "
-                            f"not available at {settings.OLLAMA_BASE_URL}. "
-                            "Please ensure Ollama is running and the model is pulled."
+                            f"Embedding backend unavailable: {embedding_service.describe()}. "
+                            + (
+                                "Check the model can be downloaded or is in the local cache."
+                                if embedding_service.provider == "fastembed"
+                                else "Please ensure Ollama is running and the model is pulled."
+                            )
                         )
                     },
                 ).format()
