@@ -364,7 +364,7 @@ All settings live in `config.py` and can be overridden via `.env` at the project
 | `LLM_ROUTE` | `groq` | Ordered cloud provider chain (`groq`, `gemini`). The first is the default, the rest are fallbacks. Providers without keys are skipped |
 | `LLM_COOLDOWN_SECONDS` | `60` | How long a provider is skipped after a 413/429 rate limit |
 | `GOOGLE_API_KEY` | — | Gemini (AI Studio) key, used only if `gemini` is in `LLM_ROUTE` |
-| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model, called through Google's OpenAI-compatible endpoint. Multi-hop tool calling currently fails (see Performance) |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model, called through `langchain-google-genai`'s native client, which round-trips the `thought_signature` Gemini 3 needs for multi-hop tool calls |
 | `GITHUB_TOKEN` | — | Personal access token (avoids rate limits) |
 | `MAX_REPO_SIZE_MB` | `500` | Reject repos larger than this before cloning |
 | `MAX_CONTEXT_TOKENS` | `32768` | Total token budget per LLM request |
@@ -402,7 +402,9 @@ From the latest run (2026-10-04 15:57). The previous run measured 19.5 / 21.6 / 
 - **Groq only:** 4 of 10 agent turns failed with `413 rate_limit_exceeded`, because a single turn asks for 8.3k–10.9k tokens against an 8,000 tokens/minute cap. 1 more failed with a malformed tool call. The 5 that succeeded took 38.9–107.7 s to first token, mostly waiting on rate limits.
 - **`LLM_ROUTE=groq,gemini`:** failover worked, with Groq returning 413 and Gemini taking over in about 2.5–5 s. Every turn still failed. `gemini-3.5-flash-lite` rejects multi-hop tool calls without a `thought_signature` (not carried by the OpenAI-compatible client), and its free tier allows only 15 requests/minute.
 
-A paid Groq tier is needed for meaningful chat latency.
+**Since fixed (2026-12-10):** Gemini now goes through `langchain-google-genai` instead of the OpenAI-compatible endpoint, and the agent forces a final answer when it runs out of tool hops instead of failing with a recursion error. With `LLM_ROUTE=gemini,groq`, a spot check of 4 code questions (one a follow-up) answered all 4, in 8–32 s per turn.
+
+On Groq alone, a paid tier is still needed: one agent request can exceed the free tier's 8,000 tokens/minute by itself.
 
 Full-index time is bound by CPU embedding throughput. With every core in use, a spot check on this machine embedded about 2–3 chunks/s of roughly 600 tokens each.
 
