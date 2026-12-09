@@ -11,7 +11,7 @@ Two layers:
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage
+from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage, SystemMessage
 from langchain_core.tools import tool
 
 from models import ConversationTurn
@@ -28,72 +28,76 @@ def _project(name="testrepo", repo_map=None):
     return project
 
 
-async def test_general_intent_skips_the_graph():
-    """Small talk gets the bare chat model, no tools, no graph."""
+def _patched_build(intent, tool_model, plain_model, history=None):
+    """Patch build_agent_run's collaborators; get_chat_model hands back
+    `tool_model` when tools are bound and `plain_model` otherwise."""
+    from contextlib import ExitStack
+
+    stack = ExitStack()
+    mock_db = stack.enter_context(patch("services.agent_graph.db"))
+    mock_router = stack.enter_context(patch("services.agent_graph.router_service"))
+    mock_llm = stack.enter_context(patch("services.agent_graph.llm_service"))
+    stack.enter_context(patch("services.agent_graph.make_tools", return_value=[]))
+    mock_db.get_project.return_value = _project()
+    mock_db.get_conversation_history.return_value = history or []
+    mock_router.classify = AsyncMock(return_value=intent)
+    mock_llm.get_chat_model.side_effect = (
+        lambda _override=None, tools=None: tool_model if tools is not None else plain_model
+    )
+    return stack, mock_llm
+
+
+async def _run(run):
+    return await run.runnable.ainvoke(run.inputs, config=run.config)
+
+
+async def test_general_intent_routes_to_chat_without_tools():
+    """Small talk takes the graph's chat node: plain model, tool model never called."""
     from services.agent_graph import build_agent_run
 
-    bare_model = MagicMock(name="bare_chat_model")
-    with patch("services.agent_graph.db") as mock_db, \
-         patch("services.agent_graph.router_service") as mock_router, \
-         patch("services.agent_graph.llm_service") as mock_llm:
-        mock_db.get_project.return_value = _project()
-        mock_db.get_conversation_history.return_value = []
-        mock_router.classify = AsyncMock(return_value="general")
-        mock_llm.get_chat_model.return_value = bare_model
-
+    tool_model = ScriptedModel([])  # any call would raise IndexError
+    plain = ScriptedModel([AIMessageChunk(content="Hi! Ask me about the code.")])
+    stack, _ = _patched_build("general", tool_model, plain)
+    with stack:
         run = await build_agent_run("proj-1", "hi there")
+        result = await _run(run)
 
-    assert run.uses_tools is False
-    assert run.intent == "general"
-    assert run.runnable is bare_model
-    # No tools bound for a general turn.
-    assert mock_llm.get_chat_model.call_args.kwargs.get("tools") is None
+    assert result["intent"] == "general"
+    assert tool_model.calls == 0 and plain.calls == 1
+    assert result["messages"][-1].content == "Hi! Ask me about the code."
+    assert result["token_count"] > 0
 
 
-async def test_code_intent_builds_a_tool_bound_graph():
-    """A code question compiles the agent<->tools graph with a recursion budget."""
-    from services.agent_graph import build_agent_run
+async def test_code_intent_enters_the_tool_loop_with_code_prompt():
     from config import settings
+    from services.agent_graph import build_agent_run
 
-    model_with_tools = MagicMock(name="model_with_tools")
-    with patch("services.agent_graph.db") as mock_db, \
-         patch("services.agent_graph.router_service") as mock_router, \
-         patch("services.agent_graph.llm_service") as mock_llm, \
-         patch("services.agent_graph.make_tools") as mock_make_tools:
-        mock_db.get_project.return_value = _project()
-        mock_db.get_conversation_history.return_value = []
-        mock_router.classify = AsyncMock(return_value="code")
-        mock_llm.get_chat_model.return_value = model_with_tools
-        mock_make_tools.return_value = []
-
+    tool_model = ScriptedModel([AIMessageChunk(content="Auth lives in auth.py.")])
+    plain = ScriptedModel([])
+    stack, mock_llm = _patched_build("code", tool_model, plain)
+    with stack:
         run = await build_agent_run("proj-1", "how does auth work?")
+        result = await _run(run)
 
-    assert run.uses_tools is True
-    assert run.intent == "code"
-    assert run.inputs["messages"][-1].content == "how does auth work?"
-    assert run.config["recursion_limit"] == settings.AGENT_MAX_TOOL_HOPS * 2 + 3
-    # Graph object, not a bare runnable — it exposes astream_events.
-    assert hasattr(run.runnable, "astream_events")
-    mock_make_tools.assert_called_once_with("proj-1")
-    # One tool-bound model for the loop, one plain model for the forced answer
+    assert result["intent"] == "code"
+    assert tool_model.calls == 1 and plain.calls == 0
+    system, *_, question, answer = result["messages"]
+    assert isinstance(system, SystemMessage) and "search_codebase" in system.content
+    assert question.content == "how does auth work?"
+    assert answer.content == "Auth lives in auth.py."
+    assert run.config["recursion_limit"] == settings.AGENT_MAX_TOOL_HOPS * 2 + 4
+    # One tool-bound model for the loop, one plain model for chat / forced answer
     tool_kwargs = [c.kwargs.get("tools") for c in mock_llm.get_chat_model.call_args_list]
     assert tool_kwargs == [[], None]
 
 
-async def test_missing_project_falls_back_to_general():
+async def test_missing_project_raises():
     from services.agent_graph import build_agent_run
 
-    bare_model = MagicMock(name="bare_chat_model")
-    with patch("services.agent_graph.db") as mock_db, \
-         patch("services.agent_graph.llm_service") as mock_llm:
+    with patch("services.agent_graph.db") as mock_db:
         mock_db.get_project.return_value = None
-        mock_llm.get_chat_model.return_value = bare_model
-
-        run = await build_agent_run("missing-proj", "anything")
-
-    assert run.intent == "general"
-    assert run.uses_tools is False
-    assert run.inputs == [HumanMessage(content="anything")]
+        with pytest.raises(ValueError, match="Project not found"):
+            await build_agent_run("missing-proj", "anything")
 
 
 async def test_trailing_duplicate_user_turn_is_dropped():
@@ -107,20 +111,34 @@ async def test_trailing_duplicate_user_turn_is_dropped():
         ConversationTurn(role="assistant", content="earlier answer"),
         ConversationTurn(role="user", content="how does auth work?"),
     ]
-    with patch("services.agent_graph.db") as mock_db, \
-         patch("services.agent_graph.router_service") as mock_router, \
-         patch("services.agent_graph.llm_service") as mock_llm, \
-         patch("services.agent_graph.make_tools", return_value=[]):
-        mock_db.get_project.return_value = _project()
-        mock_router.classify = AsyncMock(return_value="code")
-        mock_llm.get_chat_model.return_value = MagicMock()
-
+    tool_model = ScriptedModel([AIMessageChunk(content="answer")])
+    stack, _ = _patched_build("code", tool_model, ScriptedModel([]))
+    with stack:
         run = await build_agent_run(
             "proj-1", "how does auth work?", conversation_history=history,
         )
+        result = await _run(run)
 
-    contents = [m.content for m in run.inputs["messages"]]
+    contents = [m.content for m in result["messages"]]
     assert contents.count("how does auth work?") == 1
+    assert "earlier answer" in contents
+
+
+def test_history_window_keeps_newest_turns_and_starts_on_a_user_turn():
+    from services.agent_graph import build_history_messages
+
+    history = []
+    for i in range(10):
+        history.append(ConversationTurn(role="user", content=f"question {i} " + "x" * 200))
+        history.append(ConversationTurn(role="assistant", content=f"answer {i} " + "y" * 200))
+
+    window = build_history_messages(history, budget=300)
+
+    assert window, "budget fits at least one exchange"
+    assert isinstance(window[0], HumanMessage)
+    assert window[-1].content.startswith("answer 9")
+    assert len(window) < len(history)
+    assert build_history_messages([], budget=300) == []
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

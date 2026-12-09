@@ -275,6 +275,12 @@ async def test_chat_streams_agent_events(client, test_db, tmp_path, monkeypatch)
 
     class FakeGraph:
         async def astream_events(self, inputs, config=None, version=None):
+            # The graph's route node reports the intent and prompt size
+            yield {
+                "event": "on_chain_end",
+                "name": "route",
+                "data": {"output": {"intent": "code", "token_count": 99, "messages": []}},
+            }
             yield {
                 "event": "on_tool_end",
                 "name": "search_codebase",
@@ -289,10 +295,7 @@ async def test_chat_streams_agent_events(client, test_db, tmp_path, monkeypatch)
                 }
 
     async def _fake_build(**kwargs):
-        return AgentRun(
-            runnable=FakeGraph(), inputs={"messages": []},
-            intent="code", uses_tools=True, token_count=99,
-        )
+        return AgentRun(runnable=FakeGraph(), inputs={"messages": []})
 
     monkeypatch.setattr("routes.chat.build_agent_run", _fake_build)
 
@@ -310,6 +313,7 @@ async def test_chat_streams_agent_events(client, test_db, tmp_path, monkeypatch)
     # sources must precede the first token
     assert content.index("event: sources") < content.index("event: token")
     assert "app/auth.py" in content
+    assert '"token_count": 99' in content  # read from the route node's event
     assert "Hello" in content
     assert "done" in content
 

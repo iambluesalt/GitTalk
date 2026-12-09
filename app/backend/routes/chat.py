@@ -83,12 +83,15 @@ async def _run_agent(request: ChatRequest, conversation_id: str) -> StreamEvents
     # tool_start's run_id -> the seq we assigned it, so tool_end can report
     # completion of the same activity-feed entry instead of a new one.
     active_calls: dict[str, int] = {}
+    # Set by the graph's `route` node, which classifies and builds the prompt
+    intent = "unknown"
+    token_count = 0
 
     def sources_event() -> tuple[str, dict]:
         return "sources", {
             "sources": list(sources),
             "search_results_count": len(sources),
-            "token_count": run.token_count,
+            "token_count": token_count,
         }
 
     async for event in run.runnable.astream_events(
@@ -97,7 +100,12 @@ async def _run_agent(request: ChatRequest, conversation_id: str) -> StreamEvents
         kind = event["event"]
         name = event.get("name")
 
-        if kind == "on_tool_start" and name in _VISIBLE_TOOLS:
+        if kind == "on_chain_end" and name == "route":
+            output = event["data"].get("output") or {}
+            intent = output.get("intent", intent)
+            token_count = output.get("token_count", token_count)
+
+        elif kind == "on_tool_start" and name in _VISIBLE_TOOLS:
             tool_seq += 1
             active_calls[event.get("run_id", "")] = tool_seq
             tool_input = event["data"].get("input") or {}
@@ -139,7 +147,7 @@ async def _run_agent(request: ChatRequest, conversation_id: str) -> StreamEvents
         yield sources_event()
 
     logger.info(
-        f"Agent run finished | intent={run.intent} "
+        f"Agent run finished | intent={intent} "
         f"searches={search_calls} sources={len(sources)}"
     )
 
