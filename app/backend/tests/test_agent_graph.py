@@ -71,11 +71,13 @@ async def test_code_intent_builds_a_tool_bound_graph():
     assert run.uses_tools is True
     assert run.intent == "code"
     assert run.inputs["messages"][-1].content == "how does auth work?"
-    assert run.config["recursion_limit"] == settings.AGENT_MAX_TOOL_HOPS * 2 + 1
+    assert run.config["recursion_limit"] == settings.AGENT_MAX_TOOL_HOPS * 2 + 3
     # Graph object, not a bare runnable — it exposes astream_events.
     assert hasattr(run.runnable, "astream_events")
     mock_make_tools.assert_called_once_with("proj-1")
-    assert mock_llm.get_chat_model.call_args.kwargs.get("tools") == []
+    # One tool-bound model for the loop, one plain model for the forced answer
+    tool_kwargs = [c.kwargs.get("tools") for c in mock_llm.get_chat_model.call_args_list]
+    assert tool_kwargs == [[], None]
 
 
 async def test_missing_project_falls_back_to_general():
@@ -204,3 +206,33 @@ async def test_graph_ends_immediately_when_no_tool_call_is_made():
 
     assert model.calls == 1
     assert result["messages"][-1].content == "No search needed, here's the answer."
+
+
+async def test_hop_budget_forces_an_answer_instead_of_recursion_error():
+    """A model that never stops searching must still produce an answer once the
+    hop budget is spent, from the no-tools answer model, not a GraphRecursionError."""
+    from services.agent_graph import build_graph
+
+    calls = []
+
+    @tool
+    async def search_codebase(query: str) -> str:
+        """Search the codebase."""
+        calls.append(query)
+        return f"results for {query}"
+
+    endless = ScriptedModel([
+        _tool_call_chunk("search_codebase", {"query": f"q{i}"}, str(i)) for i in range(50)
+    ])
+    answerer = ScriptedModel([AIMessageChunk(content="Best answer from what I found.")])
+
+    graph = build_graph(endless, [search_codebase], answer_model=answerer, max_hops=3)
+    result = await graph.ainvoke(
+        {"messages": [HumanMessage(content="explain everything")]},
+        config={"recursion_limit": 3 * 2 + 3},
+    )
+
+    assert calls == ["q0", "q1", "q2"]  # exactly the budget, every call answered
+    assert answerer.calls == 1
+    final = result["messages"][-1]
+    assert final.content == "Best answer from what I found." and not final.tool_calls

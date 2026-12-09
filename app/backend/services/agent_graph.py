@@ -125,29 +125,70 @@ def build_history_messages(
 # Graph
 # ============================================================================
 
-def build_graph(model_with_tools: Runnable, tools: list) -> Any:
-    """Compile the agent ⇄ tools loop.
+_ANSWER_NOW = (
+    "You have used your tool budget for this question. Answer now using only "
+    "what the tool results above show, citing file paths and line numbers. If "
+    "something is still unclear, say what you would have checked next."
+)
 
-    The agent node streams rather than invokes so `astream_events` emits
-    `on_chat_model_stream` for the final answer; chunks are summed back into a
-    single AIMessage (chunk addition merges partial tool-call arguments).
+
+async def _stream_message(model: Runnable, messages: list[BaseMessage]) -> BaseMessage:
+    """Stream a model call and sum the chunks back into one message.
+
+    Streaming (rather than invoking) makes `astream_events` emit
+    `on_chat_model_stream` for answer tokens; chunk addition merges partial
+    tool-call arguments.
     """
+    accumulated = None
+    async for chunk in model.astream(messages):
+        accumulated = chunk if accumulated is None else accumulated + chunk
+    return accumulated if accumulated is not None else AIMessage(content="")
+
+
+def _tool_hops(messages: list[BaseMessage]) -> int:
+    """Model turns this run that asked for tools (history holds none)."""
+    return sum(1 for m in messages if isinstance(m, AIMessage) and m.tool_calls)
+
+
+def build_graph(
+    model_with_tools: Runnable,
+    tools: list,
+    answer_model: Runnable | None = None,
+    max_hops: int | None = None,
+) -> Any:
+    """Compile the agent ⇄ tools loop with a hop budget.
+
+    After `max_hops` rounds of tool calls the graph goes to an `answer` node
+    that runs `answer_model` (the same model, no tools bound) so the turn ends
+    with an answer built from what was gathered. Without it a model that keeps
+    searching hits LangGraph's recursion limit and the user gets only an error.
+    """
+    max_hops = max_hops or settings.AGENT_MAX_TOOL_HOPS
+    answer_model = answer_model or model_with_tools
 
     async def agent_node(state: MessagesState) -> dict:
-        accumulated = None
-        async for chunk in model_with_tools.astream(state["messages"]):
-            accumulated = chunk if accumulated is None else accumulated + chunk
-        if accumulated is None:
-            accumulated = AIMessage(content="")
-        return {"messages": [accumulated]}
+        return {"messages": [await _stream_message(model_with_tools, state["messages"])]}
+
+    async def answer_node(state: MessagesState) -> dict:
+        # The nudge is passed to the model only, not stored in graph state
+        message = await _stream_message(
+            answer_model, [*state["messages"], HumanMessage(content=_ANSWER_NOW)]
+        )
+        # Keep text only: a stray tool call here would have no tool to run
+        return {"messages": [AIMessage(content=message.content)]}
+
+    def after_tools(state: MessagesState) -> str:
+        return "answer" if _tool_hops(state["messages"]) >= max_hops else "agent"
 
     graph = StateGraph(MessagesState)
     graph.add_node("agent", agent_node)
     graph.add_node("tools", ToolNode(tools))
+    graph.add_node("answer", answer_node)
     graph.add_edge(START, "agent")
     # tools_condition routes to "tools" when the model asked for one, else END.
     graph.add_conditional_edges("agent", tools_condition, {"tools": "tools", END: END})
-    graph.add_edge("tools", "agent")
+    graph.add_conditional_edges("tools", after_tools, {"agent": "agent", "answer": "answer"})
+    graph.add_edge("answer", END)
     return graph.compile()
 
 
@@ -235,12 +276,15 @@ async def build_agent_run(
 
     tools = make_tools(project_id)
     model_with_tools = llm_service.get_chat_model(model_override, tools=tools)
+    answer_model = llm_service.get_chat_model(model_override)
     return AgentRun(
-        runnable=build_graph(model_with_tools, tools),
+        runnable=build_graph(model_with_tools, tools, answer_model=answer_model),
         inputs={"messages": messages},
         intent=intent,
         uses_tools=True,
-        # Each hop is two graph steps (agent + tools); +1 for the final answer.
-        config={"recursion_limit": settings.AGENT_MAX_TOOL_HOPS * 2 + 1},
+        # Each hop is two graph steps (agent + tools); +1 for the answer node
+        # the hop budget routes to, +2 spare. The budget ends the loop, so
+        # this limit is only a backstop.
+        config={"recursion_limit": settings.AGENT_MAX_TOOL_HOPS * 2 + 3},
         token_count=token_count,
     )
