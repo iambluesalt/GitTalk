@@ -378,3 +378,18 @@ async def test_delete_conversation_ok(client, test_db, tmp_path, monkeypatch):
     r = await client.delete(f"/api/conversations/{pid}/{conv_id}")
     assert r.status_code == 200
     assert r.json()["success"] is True
+
+
+def test_history_returns_newest_turns_in_order(test_db, tmp_path):
+    """Past the limit, the agent must see the latest turns, not the first ones."""
+    pid = str(uuid.uuid4())
+    test_db.create_project(_make_project_meta(pid, tmp_path / "r", status="indexed"))
+    cid = test_db.create_conversation(pid, title="t")
+    for i in range(30):
+        test_db.add_message(cid, "user" if i % 2 == 0 else "assistant", f"msg {i}")
+
+    history = test_db.get_conversation_history(cid, limit=20)
+    assert [t.content for t in history] == [f"msg {i}" for i in range(10, 30)]
+
+    everything = test_db.get_conversation_messages(cid, limit=1000)
+    assert len(everything) == 30 and everything[0]["content"] == "msg 0"

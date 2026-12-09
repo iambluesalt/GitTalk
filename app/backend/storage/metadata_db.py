@@ -618,18 +618,23 @@ class MetadataDB:
         self, conversation_id: str, limit: int = 20
     ) -> List[Dict[str, Any]]:
         """
-        Get messages for a conversation, ordered chronologically.
+        Get the newest `limit` messages of a conversation, ordered chronologically.
 
         Returns list of dicts with: id, role, content, sources_json, response_time_ms, created_at
         """
         with self.get_connection() as conn:
             cursor = conn.cursor()
+            # Newest N first, then back to chronological order. A plain
+            # "ORDER BY created_at ASC LIMIT N" returns the *oldest* N, so past
+            # N messages the agent lost every recent turn.
             cursor.execute("""
-                SELECT id, role, content, sources_json, response_time_ms, created_at
-                FROM messages
-                WHERE conversation_id = ?
-                ORDER BY created_at ASC
-                LIMIT ?
+                SELECT * FROM (
+                    SELECT id, role, content, sources_json, response_time_ms, created_at
+                    FROM messages
+                    WHERE conversation_id = ?
+                    ORDER BY created_at DESC
+                    LIMIT ?
+                ) ORDER BY created_at ASC
             """, (conversation_id, limit))
             return [dict(row) for row in cursor.fetchall()]
 

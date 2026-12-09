@@ -99,7 +99,7 @@ async def _run_agent(request: ChatRequest, conversation_id: str) -> StreamEvents
 
         if kind == "on_tool_start" and name in _VISIBLE_TOOLS:
             tool_seq += 1
-            active_calls[event["run_id"]] = tool_seq
+            active_calls[event.get("run_id", "")] = tool_seq
             tool_input = event["data"].get("input") or {}
             yield "tool_call", {
                 "seq": tool_seq,
@@ -119,7 +119,7 @@ async def _run_agent(request: ChatRequest, conversation_id: str) -> StreamEvents
                     sources.append(result_to_reference(result).model_dump())
                     sources_pending = True
             yield "tool_call", {
-                "seq": active_calls.get(event["run_id"], 0),
+                "seq": active_calls.get(event.get("run_id", ""), 0),
                 "tool": name,
                 "status": "end",
             }
@@ -298,7 +298,8 @@ async def get_conversation(project_id: str, conversation_id: str):
     if not conv or conv["project_id"] != project_id:
         raise HTTPException(status_code=404, detail="Conversation not found")
 
-    messages = db.get_conversation_messages(conversation_id)
+    # The UI reloads the whole thread, not just the agent's recent window
+    messages = db.get_conversation_messages(conversation_id, limit=1000)
     # Parse sources_json for each message
     for msg in messages:
         if msg.get("sources_json"):
