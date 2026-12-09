@@ -397,3 +397,17 @@ def test_history_returns_newest_turns_in_order(test_db, tmp_path):
 
     everything = test_db.get_conversation_messages(cid, limit=1000)
     assert len(everything) == 30 and everything[0]["content"] == "msg 0"
+
+
+def test_history_order_is_stable_when_timestamps_tie(test_db, tmp_path):
+    """Fast inserts share created_at (clock resolution); insertion order must win."""
+    pid = str(uuid.uuid4())
+    test_db.create_project(_make_project_meta(pid, tmp_path / "r", status="indexed"))
+    cid = test_db.create_conversation(pid, title="t")
+    for i in range(30):
+        test_db.add_message(cid, "user", f"msg {i}")
+    with test_db.get_connection() as conn:
+        conn.execute("UPDATE messages SET created_at = '2026-01-01 00:00:00' WHERE conversation_id = ?", (cid,))
+
+    history = test_db.get_conversation_history(cid, limit=20)
+    assert [t.content for t in history] == [f"msg {i}" for i in range(10, 30)]

@@ -626,15 +626,18 @@ class MetadataDB:
             cursor = conn.cursor()
             # Newest N first, then back to chronological order. A plain
             # "ORDER BY created_at ASC LIMIT N" returns the *oldest* N, so past
-            # N messages the agent lost every recent turn.
+            # N messages the agent lost every recent turn. created_at can repeat
+            # (clock resolution), so rowid, the insertion order, breaks ties.
             cursor.execute("""
-                SELECT * FROM (
-                    SELECT id, role, content, sources_json, response_time_ms, created_at
+                SELECT id, role, content, sources_json, response_time_ms, created_at
+                FROM (
+                    SELECT rowid AS seq, id, role, content, sources_json,
+                           response_time_ms, created_at
                     FROM messages
                     WHERE conversation_id = ?
-                    ORDER BY created_at DESC
+                    ORDER BY created_at DESC, seq DESC
                     LIMIT ?
-                ) ORDER BY created_at ASC
+                ) ORDER BY created_at ASC, seq ASC
             """, (conversation_id, limit))
             return [dict(row) for row in cursor.fetchall()]
 
