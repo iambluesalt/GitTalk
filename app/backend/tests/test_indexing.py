@@ -270,6 +270,34 @@ async def test_force_reindex_reprocesses_all(tmp_path, test_db, test_vector_db,
     assert complete_events[0]["data"]["files_indexed"] >= 1
 
 
+async def test_force_reindex_does_not_duplicate_chunks(tmp_path, test_db, test_vector_db,
+                                                       fake_embedding_service):
+    """A forced re-index rebuilds the table; it must not append a second copy."""
+    # Repo in a subdirectory: the DB fixtures live in tmp_path itself, and
+    # indexing them along with the code would change the row count per run
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    project_id = str(uuid.uuid4())
+    _register_project(test_db, project_id, repo)
+    _write(repo, "main.py", SIMPLE_PY)
+    _write(repo, "shapes.py", CLASS_PY)
+
+    from services.indexing_service import IndexingService
+    svc = IndexingService()
+
+    with patch("services.indexing_service.db",               test_db), \
+         patch("services.indexing_service.vector_db",        test_vector_db), \
+         patch("services.indexing_service.embedding_service", fake_embedding_service):
+        await _run_indexing(svc, project_id, repo)
+        rows_after_first = test_vector_db.get_table_count(project_id)
+        await _run_indexing(svc, project_id, repo, force=True)
+        await _run_indexing(svc, project_id, repo, force=True)
+        rows_after_forced = test_vector_db.get_table_count(project_id)
+
+    assert rows_after_first > 0
+    assert rows_after_forced == rows_after_first
+
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # Embedding service unavailable
 # ═══════════════════════════════════════════════════════════════════════════════
