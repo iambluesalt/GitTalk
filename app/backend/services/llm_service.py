@@ -11,9 +11,9 @@ import httpx
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import BaseMessage
 from langchain_core.runnables import Runnable
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_groq import ChatGroq
 from langchain_ollama import ChatOllama
-from langchain_openai import ChatOpenAI
 
 from config import settings
 from logger import logger
@@ -101,17 +101,19 @@ def _chunk_text(chunk: Any) -> str:
 # instead of hitting a provider that is out of quota again.
 _cooldown_until: dict[str, float] = {}
 
-# Both SDKs (groq, openai) word API errors as "Error code: 429 - {...}"
-_STATUS_RE = re.compile(r"Error code: (\d{3})")
+# groq words API errors as "Error code: 429 - {...}"; google-genai as
+# "429 RESOURCE_EXHAUSTED. {...}"
+_STATUS_RE = re.compile(r"Error code: (\d{3})|\b(\d{3}) RESOURCE_EXHAUSTED\b")
 
 
 def _note_failure(provider: str, run: Any) -> None:
     """Listener for a failed provider call: start a cooldown on rate limits."""
     match = _STATUS_RE.search(str(getattr(run, "error", "") or ""))
-    if match and match.group(1) in ("413", "429"):
+    status = match and (match.group(1) or match.group(2))
+    if status in ("413", "429"):
         _cooldown_until[provider] = time.monotonic() + settings.LLM_COOLDOWN_SECONDS
         logger.warning(
-            f"LLM provider {provider} rate-limited ({match.group(1)}) — "
+            f"LLM provider {provider} rate-limited ({status}) — "
             f"skipping it for {settings.LLM_COOLDOWN_SECONDS}s"
         )
 
@@ -161,6 +163,12 @@ class LLMService:
         Providers that recently hit a rate limit are left out for a cooldown.
         """
         override_provider, override_model = self.parse_model_override(model_override)
+        # The model picker lists a single cloud entry, cloud:<CLOUD_MODEL>, and
+        # the UI sends it on every message. Choosing it means "the cloud route":
+        # keep the LLM_ROUTE chain and its fallbacks instead of pinning every
+        # request to Groq alone.
+        if override_provider == "cloud" and override_model == settings.CLOUD_MODEL:
+            override_model = None
         provider = override_provider or settings.LLM_PROVIDER
 
         def bind(model: BaseChatModel) -> Runnable[Any, BaseMessage]:
@@ -309,12 +317,19 @@ class LLMService:
         """
         models: list[dict[str, str]] = []
 
-        # Cloud model (if configured)
+        # Cloud model (if configured). Selecting it uses the whole LLM_ROUTE
+        # chain (see get_chat_model), so name every model in that chain.
         if self._cloud_configured() and settings.CLOUD_MODEL:
-            provider_label = settings.CLOUD_API_PROVIDER or "Cloud"
+            route = self._cloud_providers()
+            if len(route) > 1:
+                names = {"groq": settings.CLOUD_MODEL, "gemini": settings.GEMINI_MODEL}
+                name, provider_label = " → ".join(names[p] for p in route), "Cloud route"
+            else:
+                name = settings.CLOUD_MODEL
+                provider_label = settings.CLOUD_API_PROVIDER or "Cloud"
             models.append({
                 "id": f"cloud:{settings.CLOUD_MODEL}",
-                "name": f"{settings.CLOUD_MODEL}",
+                "name": name,
                 "provider": provider_label,
             })
 
@@ -363,15 +378,21 @@ class LLMService:
             client_kwargs={"timeout": float(settings.OLLAMA_TIMEOUT)},
         )
 
-    def _make_gemini(self, fail_fast: bool = False) -> ChatOpenAI:
-        """Build a Gemini client against Google's OpenAI-compatible endpoint."""
-        return ChatOpenAI(
+    def _make_gemini(self, fail_fast: bool = False) -> ChatGoogleGenerativeAI:
+        """
+        Build a Gemini client on the native Gemini API.
+
+        Not the OpenAI-compatible endpoint: Gemini 3 rejects a multi-hop tool
+        loop unless each function call is replayed with its thought_signature,
+        which ChatOpenAI drops (400 INVALID_ARGUMENT on the second hop). The
+        native client round-trips signatures and tolerates tool calls made by
+        another provider earlier in the same turn (Groq -> Gemini fallback).
+        Gemini 3 models fix their own sampling, so no temperature is passed.
+        """
+        return ChatGoogleGenerativeAI(
             model=settings.GEMINI_MODEL,
-            api_key=settings.GOOGLE_API_KEY,
-            base_url=settings.GEMINI_BASE_URL,
+            google_api_key=settings.GOOGLE_API_KEY,
             timeout=float(settings.CLOUD_TIMEOUT),
-            temperature=0.2,
-            streaming=True,
             **({"max_retries": 0} if fail_fast else {}),
         )
 

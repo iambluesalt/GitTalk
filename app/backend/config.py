@@ -49,11 +49,10 @@ class Settings(BaseSettings):
     CLOUD_MODEL: str | None = None
     CLOUD_TIMEOUT: int = 120
 
-    # Gemini (Google AI Studio) via its OpenAI-compatible endpoint — a second
-    # cloud quota pool, used only when listed in LLM_ROUTE.
+    # Gemini (Google AI Studio) via langchain-google-genai's native client — a
+    # second cloud quota pool, used only when listed in LLM_ROUTE.
     GOOGLE_API_KEY: str | None = None
     GEMINI_MODEL: str = "gemini-3.5-flash-lite"
-    GEMINI_BASE_URL: str = "https://generativelanguage.googleapis.com/v1beta/openai"
 
     # Ordered cloud provider chain ("groq", "gemini"); the first is the default,
     # the rest are tried in order when the one before it fails. Providers

@@ -285,6 +285,8 @@ async def test_list_models_includes_ollama_models(llm, monkeypatch):
     monkeypatch.setattr("services.llm_service.settings.CLOUD_API_KEY", None)
     monkeypatch.setattr("services.llm_service.settings.OLLAMA_EMBED_MODEL", "nomic-embed-text")
     monkeypatch.setattr("services.llm_service.settings.OLLAMA_BASE_URL", "http://localhost:11434")
+    # list_models only lists the configured chat model; pin it so .env can't leak in
+    monkeypatch.setattr("services.llm_service.settings.OLLAMA_MODEL", "qwen2.5-coder:7b")
 
     payload = {"models": [{"name": "qwen2.5-coder:7b"}, {"name": "nomic-embed-text"}]}
     respx.get("http://localhost:11434/api/tags").mock(
@@ -332,7 +334,7 @@ async def test_list_models_ollama_down_returns_cloud_only(llm, monkeypatch):
 # ═══════════════════════════════════════════════════════════════════════════════
 
 from langchain_core.language_models.chat_models import BaseChatModel  # noqa: E402
-from langchain_openai import ChatOpenAI  # noqa: E402
+from langchain_google_genai import ChatGoogleGenerativeAI  # noqa: E402
 
 
 class _RateLimitedModel(BaseChatModel):
@@ -366,7 +368,8 @@ def test_route_builds_groq_then_gemini(llm, two_pool_route):
     assert isinstance(model, RunnableWithFallbacks)
     groq, gemini = model.runnable.bound, model.fallbacks[0].bound
     assert isinstance(groq, ChatGroq) and groq.max_retries == 0  # fail fast to the next pool
-    assert isinstance(gemini, ChatOpenAI) and gemini.model_name == "gemini-3.5-flash-lite"
+    assert isinstance(gemini, ChatGoogleGenerativeAI)
+    assert gemini.model.endswith("gemini-3.5-flash-lite")  # last in chain: keeps its retries
 
 
 def test_route_drops_provider_without_key(llm, two_pool_route, monkeypatch):
@@ -390,6 +393,29 @@ async def test_rate_limit_fails_over_and_starts_cooldown(llm, two_pool_route, mo
     assert isinstance(llm.get_chat_model(), FakeListChatModel)
 
 
+@pytest.mark.parametrize("error, status", [
+    ("Error code: 429 - {'error': {'code': 'rate_limit_exceeded'}}", "429"),
+    ("Error calling model 'gemini-3.5-flash-lite' (RESOURCE_EXHAUSTED): "
+     "429 RESOURCE_EXHAUSTED. {'error': {'code': 429}}", "429"),
+])
+def test_cooldown_recognises_groq_and_gemini_rate_limits(monkeypatch, error, status):
+    from types import SimpleNamespace
+    from services import llm_service
+
+    monkeypatch.setattr(llm_service, "_cooldown_until", {})
+    llm_service._note_failure("p", SimpleNamespace(error=error))
+    assert "p" in llm_service._cooldown_until
+
+
+def test_cooldown_ignores_other_errors(monkeypatch):
+    from types import SimpleNamespace
+    from services import llm_service
+
+    monkeypatch.setattr(llm_service, "_cooldown_until", {})
+    llm_service._note_failure("p", SimpleNamespace(error="Error calling model 'x' (INVALID_ARGUMENT): 400"))
+    assert llm_service._cooldown_until == {}
+
+
 async def test_all_providers_resting_still_tries_them(llm, two_pool_route, monkeypatch):
     import time
     from services import llm_service
@@ -397,3 +423,16 @@ async def test_all_providers_resting_still_tries_them(llm, two_pool_route, monke
     far = time.monotonic() + 999
     monkeypatch.setattr(llm_service, "_cooldown_until", {"groq": far, "gemini": far})
     assert isinstance(llm.get_chat_model(), RunnableWithFallbacks)
+
+
+def test_picker_default_cloud_entry_keeps_the_route(llm, two_pool_route):
+    """The UI sends cloud:<CLOUD_MODEL> on every message; it must not bypass fallbacks."""
+    from services.llm_service import settings
+
+    model = llm.get_chat_model(f"cloud:{settings.CLOUD_MODEL}")
+    assert isinstance(model, RunnableWithFallbacks)
+
+
+def test_explicit_other_cloud_model_is_pinned(llm, two_pool_route):
+    model = llm.get_chat_model("cloud:some-other-groq-model")
+    assert isinstance(model, ChatGroq) and model.model_name == "some-other-groq-model"
