@@ -2,7 +2,7 @@
 Tests for the hybrid search service (search_service.py).
 
 The hybrid path runs against a real LanceDB table in a temp dir (LanceDB's
-native hybrid query + RRF reranker can't be meaningfully mocked). Embeddings
+native hybrid query + rank-fusion reranker can't be meaningfully mocked). Embeddings
 are fake deterministic vectors — no embedding model needed.
 """
 import math
@@ -131,7 +131,7 @@ async def test_top_in_both_lists_ranks_first(search_svc, patched):
 
 
 async def test_fts_only_match_is_included(search_svc, patched):
-    """RRF returns the union: a keyword hit outside the vector top-k still makes it."""
+    """Fusion returns the union: a keyword hit outside the vector top-k still makes it."""
     _store(patched, [
         _chunk("vec", "def nearest(): pass", QUERY_VECTOR),
         _chunk("kw", "def zebra_unicorn_parser(): pass", _far_vector(1)),
@@ -151,7 +151,7 @@ async def test_fts_only_match_is_included(search_svc, patched):
 
 
 async def test_hybrid_scores_are_min_max_normalised(search_svc, patched):
-    """Raw RRF scores (~0.016-0.033) are rescaled: best = 1.0, worst = 0.0."""
+    """Raw fused scores are rescaled: best = 1.0, worst = 0.0."""
     _store(patched, [
         _chunk(f"c{i}", f"def search_handler_{i}(): search query", _fake_vector(i))
         for i in range(10)
