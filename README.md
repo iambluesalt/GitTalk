@@ -1,7 +1,7 @@
 # GitTalk — Chat with any GitHub codebase
 
 > Clone a repo, index it locally, and ask questions about the code in plain English.  
-> Everything runs on your machine except the optional cloud LLM call. No code ever leaves your network for indexing or search.
+> Indexing and search run on your machine. Only your question and the code the agent retrieves are sent to the LLM, and with a local Ollama model nothing leaves your machine at all.
 
 **Pipeline:** GitHub URL → preflight check → shallow clone → AST parsing → hybrid vector + FTS indexing → LangGraph tool-calling agent
 
@@ -9,17 +9,17 @@
 
 ## Features
 
-- **Runs without a GPU or Ollama** — embeddings run in-process on CPU via [fastembed](https://github.com/qdrant/fastembed) (ONNX Runtime); chat can use Groq, a local Ollama model, or both
-- **Privacy option** — set `LLM_PROVIDER=ollama` (and optionally `EMBEDDING_PROVIDER=ollama`) to keep everything on your hardware
-- **Agentic chat** — a [LangGraph](https://www.langchain.com/langgraph) tool-calling agent searches and reads the repo itself, hop by hop, instead of answering from one batch of pre-fetched chunks
-- **Hybrid search** — combines vector similarity (LanceDB) and BM25 full-text search, fused by reciprocal rank (LanceDB `MRRReranker`, chosen with the eval harness), exposed to the agent as a `search_codebase` tool
+- **No GPU, no Ollama needed** — embeddings run in-process on CPU via [fastembed](https://github.com/qdrant/fastembed) (ONNX Runtime), and chat uses cloud models. [Ollama](https://ollama.com) is optional
+- **Cloud provider chain with failover** — `LLM_ROUTE` lists providers in order ([Gemini](https://ai.google.dev) and [Groq](https://groq.com)), e.g. `gemini,groq`. If one fails or hits a rate limit, the next takes over, and a rate-limited provider is skipped for a cooldown period
+- **Agentic chat** — a [LangGraph](https://www.langchain.com/langgraph) tool-calling agent searches and reads the repo itself, hop by hop, instead of answering from one batch of pre-fetched chunks. Answers cite `file:line`
+- **Hybrid search** — vector similarity (LanceDB) plus BM25 full-text search, fused by rank with LanceDB's `MRRReranker` (chosen with the eval harness), exposed to the agent as a `search_codebase` tool
+- **Measured, not eyeballed** — an [evaluation harness](#evaluation) with 40 hand-labelled questions scores retrieval and the full agent, and drove the search and citation fixes
 - **AST-aware chunking** — Tree-sitter parses Python, JavaScript, TypeScript, Go, Java, Rust, C, and C++ into semantic chunks (functions, classes, blocks)
-- **Intent-aware routing** — a tiered heuristic router skips the agent (and any embedding calls) entirely for conversational messages, cutting unnecessary latency
-- **Streaming everywhere** — clone, indexing, and chat all use Server-Sent Events (SSE) for real-time progress
-- **Live tool activity feed** — chat shows the agent's tool calls (searching, reading files, listing directories) as they happen, not just a static "searching" spinner
-- **Smart conversation titles** — `llama3.2:1b` generates a concise title after the first message; falls back gracefully if the model isn't available
-- **Model switcher** — pick the configured Ollama model or the configured cloud model per conversation from the chat header
-- **Cloud fallback** — [Groq](https://groq.com) via `langchain-groq` when configured; hybrid mode tries Groq first and falls back to Ollama automatically if it fails before streaming starts
+- **Intent-aware routing** — a heuristic router sends small talk straight to the model, with no tools and no embedding calls
+- **Streaming everywhere** — clone, indexing and chat all use Server-Sent Events (SSE) for real-time progress
+- **Live status and tool feed** — while it works, chat shows what the assistant is doing (thinking, choosing where to look, searching, reading files, writing) with elapsed time
+- **Interrupted replies are kept** — if the model fails or you close the tab mid-answer, the partial reply is saved and marked as interrupted, so the thread never ends on an unanswered question
+- **Privacy option** — set `LLM_PROVIDER=ollama` (and optionally `EMBEDDING_PROVIDER=ollama`) to keep everything on your hardware
 
 ---
 
@@ -34,9 +34,9 @@
 | Vectors | LanceDB + PyArrow |
 | Parsing | Tree-sitter (8 language grammars) |
 | Embeddings | `nomic-ai/nomic-embed-text-v1.5` (768-dim, 8192-token context) via `fastembed` (ONNX, CPU) — default; or `nomic-embed-text` via `langchain-ollama` |
-| LLM (cloud) | Groq (e.g. `openai/gpt-oss-120b`) via `langchain-groq` |
+| LLM (cloud) | Gemini (e.g. `gemini-3.5-flash-lite`) via `langchain-google-genai`'s native client · Groq (e.g. `openai/gpt-oss-120b`) via `langchain-groq` |
 | LLM (local, optional) | Any Ollama model (default: `qwen2.5-coder:7b`) via `langchain-ollama` |
-| LLM (fast tasks, optional) | `llama3.2:1b` via Ollama (title generation; falls back to truncating the first message) |
+| LLM (fast tasks, optional) | `llama3.2:1b` via Ollama, for conversation titles in Hybrid/Local mode. In Cloud mode the title is the first 60 characters of the question |
 
 ---
 
@@ -44,7 +44,7 @@
 
 - **Node.js** ≥ 18
 - **Python** ≥ 3.11
-- **Groq API key** — for `LLM_PROVIDER=cloud` (no local model needed)
+- **An LLM API key** — a [Gemini](https://aistudio.google.com/apikey) key, a [Groq](https://console.groq.com/keys) key, or both (both have free tiers)
 - **Ollama** (optional) — [ollama.com](https://ollama.com), only for local chat models or `EMBEDDING_PROVIDER=ollama`
 - A GitHub personal access token is optional but recommended for private repos and to avoid rate limits
 
@@ -71,7 +71,7 @@ pip install -r app/requirements.txt
 
 ### 3. (Optional) Pull Ollama models
 
-Skip this with the default `EMBEDDING_PROVIDER=fastembed` and `LLM_PROVIDER=cloud` — the embedding model (~0.5 GB) downloads to `data/models/` on first use.
+Skip this for the default cloud setup. The embedding model (~0.5 GB) downloads to `data/models/` on first use.
 
 ```bash
 ollama serve                          # keep this running in a terminal
@@ -81,27 +81,34 @@ ollama pull nomic-embed-text          # embeddings
 ollama pull llama3.2:1b               # fast model (title generation)
 ```
 
-### 4. Configure (optional)
+### 4. Configure
 
-Create a `.env` at the project root, or configure everything through the **Settings** page in the UI. For a no-Ollama setup set `LLM_PROVIDER=cloud` and the Groq settings; embeddings need no configuration.
+Create a `.env` at the project root, or set the keys and provider order on the **Settings** page in the UI. The minimum is `LLM_PROVIDER=cloud`, an `LLM_ROUTE` and a key for each provider in it. Embeddings need no configuration.
 
 ```env
-# ── Embeddings ───────────────────────────────────────────────────────
-EMBEDDING_PROVIDER=fastembed     # fastembed (in-process CPU) | ollama
-FASTEMBED_MODEL=nomic-ai/nomic-embed-text-v1.5
-
 # ── LLM ──────────────────────────────────────────────────────────────
-LLM_PROVIDER=cloud               # ollama | cloud | hybrid (code default: hybrid)
-OLLAMA_BASE_URL=http://localhost:11434
-OLLAMA_MODEL=qwen2.5-coder:7b
-OLLAMA_FAST_MODEL=llama3.2:1b    # used for quick tasks like title generation
-OLLAMA_EMBED_MODEL=nomic-embed-text  # only with EMBEDDING_PROVIDER=ollama
+LLM_PROVIDER=cloud               # cloud | hybrid (cloud, then Ollama) | ollama (code default: hybrid)
+LLM_ROUTE=gemini,groq            # cloud providers in order; the rest are fallbacks
 
-# ── Cloud (optional, Groq) ────────────────────────────────────
+# Gemini
+GOOGLE_API_KEY=your-gemini-key-here
+GEMINI_MODEL=gemini-3.5-flash-lite
+
+# Groq (the Settings page fills in the base URL when you save a key)
 CLOUD_API_PROVIDER=Groq
 CLOUD_API_KEY=your-groq-key-here
 CLOUD_API_BASE_URL=https://api.groq.com/openai/v1
 CLOUD_MODEL=openai/gpt-oss-120b
+
+# ── Embeddings (defaults shown) ──────────────────────────────────────
+EMBEDDING_PROVIDER=fastembed     # fastembed (in-process CPU) | ollama
+FASTEMBED_MODEL=nomic-ai/nomic-embed-text-v1.5
+
+# ── Ollama (only for LLM_PROVIDER=hybrid/ollama or EMBEDDING_PROVIDER=ollama) ──
+OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_MODEL=qwen2.5-coder:7b
+OLLAMA_FAST_MODEL=llama3.2:1b    # conversation titles
+OLLAMA_EMBED_MODEL=nomic-embed-text
 
 # ── GitHub ────────────────────────────────────────────────────────────
 GITHUB_TOKEN=ghp_...             # optional; avoids rate limits
@@ -140,62 +147,54 @@ Open [http://localhost:5173](http://localhost:5173) and paste any public GitHub 
 ## How It Works
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                            User Query                            │
-└────────────────────────────┬──────────────────────────────────────┘
-                              │
-                     ┌────────▼────────┐
-                     │  Intent Router  │  tiered heuristic — no LLM call
-                     │ code / general  │  keyword set → regex → default
-                     │  / follow_up    │
-                     └────────┬────────┘
-                              │ general → bare chat model, no tools
-                              │ code / follow_up, continue below
-                     ┌────────▼────────┐
-                     │   Agent Setup   │  system prompt + repo map +
-                     │ (build_agent_   │  windowed history, token-
-                     │     run)        │  budgeted by intent
-                     └────────┬────────┘
-                              │
-      ┌───────────────────────▼───────────────────────┐
-      │                  agent <-> tools loop            │
-      │                                                    │
-      │   ┌─────────────┐   tool call(s)   ┌─────────────┐ │
-      │   │  Agent Node │ ───────────────▶ │  Tool Node  │ │
-      │   │ (streams:   │                  │search_code- │ │
-      │   │  Groq or    │ ◀─────────────── │  base       │ │
-      │   │  Ollama)    │   tool result(s) │read_file    │ │
-      │   └─────────────┘                  │list_files   │ │
-      │                                     └─────────────┘ │
-      │   loops until the model stops requesting tools,      │
-      │   capped by AGENT_MAX_TOOL_HOPS                       │
-      └───────────────────────┬───────────────────────┘
-                              │ no more tool calls
-                     ┌────────▼────────┐
-                     │   Final Answer  │  streamed token-by-token
-                     │  (cited sources)│  → SSE → browser; sources
-                     │                 │  emitted cumulatively per hop
-                     └────────┬────────┘
-                              │ on first message
-                     ┌────────▼────────┐
-                     │   Title Gen     │  llama3.2:1b (non-streaming)
-                     │   (background)  │  runs after done event
-                     └─────────────────┘
+                          User question
+                               │
+  ═════════════════════════════╪══════ one LangGraph StateGraph per turn ══
+                               │
+                      ┌────────▼────────┐
+                      │      route      │  heuristic intent classifier (no
+                      │                 │  LLM call) + prompt: system prompt,
+                      │                 │  repo map, history, budgeted by intent
+                      └───┬─────────┬───┘
+               general    │         │    code / follow_up
+            ┌─────────────▼──┐  ┌───▼─────────────┐   tool calls   ┌──────────────────┐
+            │      chat      │  │      agent      │ ─────────────▶ │      tools       │
+            │  model only,   │  │  chat model with│                │  search_codebase │
+            │  no tools      │  │  tools bound    │ ◀───────────── │  read_file       │
+            └───────┬────────┘  └───┬─────────────┘  tool results  │  list_files      │
+                    │               │                              └────────┬─────────┘
+                    │               │ answers without a tool call           │ AGENT_MAX_TOOL_HOPS
+                    │               │                                       │ reached
+                    │               │                              ┌────────▼─────────┐
+                    │               │                              │      answer      │
+                    │               │                              │  forced final    │
+                    │               │                              │  answer, no tools│
+                    │               │                              └────────┬─────────┘
+  ══════════════════╪═══════════════╪═══════════════════════════════════════╪══════════
+                    └───────────────┴───────────────┬───────────────────────┘
+                                                    │
+                                   tokens, tool activity and cited sources
+                                   streamed over SSE to the browser; the reply
+                                   is saved (partial replies marked interrupted)
+
+  Every model call goes through the LLM_ROUTE chain, e.g. Gemini → Groq: a provider
+  that fails before streaming hands the call to the next, and one that hits a rate
+  limit is skipped for LLM_COOLDOWN_SECONDS.
 ```
 
-The agent (`services/agent_graph.py`) is a LangGraph `StateGraph`: an `agent` node that streams from the configured chat model, and a `tools` node (`ToolNode`) that executes whatever the model asked for. They loop until the model answers without requesting another tool call, or `AGENT_MAX_TOOL_HOPS` is hit. `general`-intent turns skip the graph entirely and stream straight from the bare chat model.
+The graph lives in `services/agent_graph.py`. `route` classifies the question and builds the prompt. Small talk goes to `chat`, which answers with no tools. Everything else enters the `agent` ⇄ `tools` loop (`ToolNode`), which runs until the model answers without asking for a tool. After `AGENT_MAX_TOOL_HOPS` rounds of tool calls, `answer` makes the model answer from what it has gathered, instead of ending on LangGraph's recursion-limit error. For a new conversation, the title is set just before the final `done` event.
 
 ### Intent classification tiers
 
 The router classifies every query in pure Python — no LLM, no network call:
 
-1. **Length guard** (≤ 3 words, no code keywords) → `general` — skips the agent
-2. **General patterns** (greetings, thanks, acknowledgements) → `general`
+1. **Length guard** (≤ 3 words, no code keywords) → `general` or `follow_up` if a conversational pattern matches, otherwise `code`, so "explain auth flow" still searches
+2. **General patterns** (greetings, thanks, acknowledgements) → `general`, which skips the tools
 3. **Code keyword fast-path** (function, class, error, api, …) → `code`
 4. **Follow-up patterns** (explain that, tell me more, …) → `follow_up`
 5. **Default** → `code` (safe; always lets the agent search)
 
-This avoids the round-trip cost of spinning up the agent for conversational messages.
+This keeps conversational messages out of the tool loop, so they cost one model call and no searches.
 
 ---
 
@@ -227,7 +226,7 @@ This avoids the round-trip cost of spinning up the agent for conversational mess
 │   │   │   ├── agent_tools.py     # search_codebase / read_file / list_files tools
 │   │   │   ├── agent_graph.py     # LangGraph StateGraph — the agent<->tools loop
 │   │   │   ├── router_service.py  # Intent classification (heuristic)
-│   │   │   └── llm_service.py     # LangChain chat models (Groq + Ollama) + title gen
+│   │   │   └── llm_service.py     # LangChain chat models (Gemini, Groq, Ollama), LLM_ROUTE failover + title gen
 │   │   ├── storage/
 │   │   │   ├── metadata_db.py     # SQLite: projects, conversations, messages
 │   │   │   └── vector_db.py       # LanceDB: chunk vectors + FTS index
@@ -297,7 +296,7 @@ This avoids the round-trip cost of spinning up the agent for conversational mess
 
 | Method | Path | Description |
 |---|---|---|
-| `POST` | `/api/chat` | Send a message — streams `sources → token… → done` SSE events |
+| `POST` | `/api/chat` | Send a message — streams `intent → tool_call… → sources → token… → done` SSE events |
 | `GET` | `/api/conversations/:project_id` | List conversations for a project |
 | `GET` | `/api/conversations/:project_id/:id` | Get a conversation with all messages |
 | `DELETE` | `/api/conversations/:project_id/:id` | Delete a conversation |
@@ -306,20 +305,25 @@ This avoids the round-trip cost of spinning up the agent for conversational mess
 
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/api/health` | Service health — databases, embedding backend, Ollama / cloud API status |
-| `GET` | `/api/models` | List available chat models from all providers |
+| `GET` | `/api/health` | Service health — databases, embedding backend, cloud API status; Ollama is `null` (n/a) unless the provider mode uses it |
+| `GET` | `/api/models` | Chat models for the header picker: the cloud route, plus the Ollama model in Hybrid/Local mode |
 | `GET` | `/api/config` | Read current configuration |
 | `PUT` | `/api/config` | Update configuration (persists to `.env`) |
 
 #### Chat SSE event types
 
 ```
+event: intent    data: { intent: "code" | "follow_up" | "general" }
 event: tool_call data: { seq, tool, label?, status: "start" | "end" }
 event: sources   data: { sources: [...], search_results_count, token_count }
 event: token     data: { token: "..." }
 event: done      data: { conversation_id, response_time_ms, conversation_title? }
 event: error     data: { message: "..." }
 ```
+
+`intent` is sent as soon as the graph's `route` node finishes, so the client can show the right status right away (small talk never searches, so it shouldn't say "searching").
+
+If the model fails or the client disconnects mid-answer, whatever was streamed is saved as the assistant's reply, ending with an "interrupted" note.
 
 `tool_call` fires live as the agent's tools (`search_codebase`, `read_file`, `list_files`) start and finish, so the client can render a per-call activity trail instead of a single static "searching" indicator. `seq` identifies the call; `label` (a human-readable description, e.g. `Searching codebase for "..."`) is only sent on `start` — the client keeps it and just updates `status` when the matching `end` arrives.
 
@@ -484,5 +488,6 @@ The miss, `salt-none`, is a 6-hop cross-file question. With the flag on, the age
 - **Windows support** — the project is developed and tested on Windows. `safe_rmtree()` handles read-only files in cloned repos. Backend output encoding is UTF-8.
 - **First index** — large repositories (>100 MB) can take several minutes to index. Progress is streamed to the UI in real time.
 - **Re-indexing is incremental** — every file is SHA-256 hashed; re-indexing only re-chunks and re-embeds new or changed files and drops chunks for deleted ones (`force_reindex` rebuilds everything). Picking up upstream commits still means re-cloning — there's no `git pull` step yet.
-- **`llama3.2:1b` is optional** — if it isn't pulled, title generation falls back to the first 60 characters of the user's message. Everything else keeps working.
-- **Cloud is Groq-specific** — the cloud path is built on `langchain-groq`, not a generic OpenAI-compatible client. Groq's API happens to be OpenAI-compatible, so `CLOUD_API_BASE_URL` still takes a full endpoint URL, but only Groq is tested/supported.
+- **Ollama is optional** — in Cloud mode nothing calls or probes it. Conversation titles use `llama3.2:1b` only in Hybrid/Local mode; otherwise they're the first 60 characters of the question.
+- **Two cloud providers are supported** — Gemini through `langchain-google-genai` and Groq through `langchain-groq`. Neither is a generic OpenAI-compatible client. Groq's endpoint happens to be OpenAI-compatible, so `CLOUD_API_BASE_URL` takes a full endpoint URL.
+- **Free tiers limit chat throughput** — a code question takes 2–7 model calls, so asking quickly can hit Gemini's per-minute request limit. Groq's free tier (8,000 tokens/minute) is usually too small to take over a multi-hop question, because each hop re-sends the earlier tool results.
