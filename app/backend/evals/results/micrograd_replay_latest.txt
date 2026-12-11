@@ -1,0 +1,31 @@
+GitTalk eval — karpathy/micrograd (18 of 18 questions)
+run 2026-12-10 02:44  |  clone 7bc720e951
+
+REPLAY  (23 search queries the agent issued in its run of 2026-12-10T02:33:16)
+  hit = gold lines in the top 5 results
+
+  retriever slice                            Hit@1               Hit@3               Hit@5               MRR    File@5    n
+  hybrid    all                              78.3%               95.7%              100.0%             0.878    100.0%   23
+            type=lookup                      33.3%              100.0%              100.0%             0.667    100.0%    3
+            type=explain                     85.7%               92.9%              100.0%             0.907    100.0%   14
+            type=cross-file                  83.3%              100.0%              100.0%             0.917    100.0%    6
+            named                            75.0%               91.7%              100.0%             0.850    100.0%   12
+            descriptive                      81.8%              100.0%              100.0%             0.909    100.0%   11
+            per question      100.0%  of 18 questions had a search that hit gold in the top 5
+
+  vector    all                              52.2%               65.2%               69.6%             0.591     69.6%   23
+            type=lookup                      33.3%               66.7%               66.7%             0.444     66.7%    3
+            type=explain                     42.9%               50.0%               57.1%             0.482     57.1%   14
+            type=cross-file                  83.3%              100.0%              100.0%             0.917    100.0%    6
+            named                            58.3%               75.0%               83.3%             0.688     83.3%   12
+            descriptive                      45.5%               54.5%               54.5%             0.485     54.5%   11
+            per question       61.1%  of 18 questions had a search that hit gold in the top 5
+
+  fts       all                              78.3%               95.7%              100.0%             0.873    100.0%   23
+            type=lookup                     100.0%              100.0%              100.0%             1.000    100.0%    3
+            type=explain                     78.6%               92.9%              100.0%             0.875    100.0%   14
+            type=cross-file                  66.7%              100.0%              100.0%             0.806    100.0%    6
+            named                            58.3%               91.7%              100.0%             0.757    100.0%   12
+            descriptive                     100.0%              100.0%              100.0%             1.000    100.0%   11
+            per question      100.0%  of 18 questions had a search that hit gold in the top 5
+

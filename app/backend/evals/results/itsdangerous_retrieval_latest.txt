@@ -1,0 +1,38 @@
+GitTalk eval — pallets/itsdangerous (22 of 22 questions)
+run 2026-12-12 00:38  |  clone 672971d66a
+
+RETRIEVAL  (user questions as search queries)
+  hit = gold lines in the top 5 results
+
+  retriever slice                            Hit@1               Hit@3               Hit@5               MRR    File@5    n
+  hybrid    all                         50.0%  (=)          81.8%  (=)          86.4%  (=)        0.655  (=)     95.5%   22
+            type=lookup                      60.0%               80.0%               80.0%             0.667     80.0%    5
+            type=explain                     38.5%               76.9%               84.6%             0.583    100.0%   13
+            type=cross-file                  75.0%              100.0%              100.0%             0.875    100.0%    4
+            named                            63.6%               90.9%               90.9%             0.773    100.0%   11
+            descriptive                      36.4%               72.7%               81.8%             0.538     90.9%   11
+
+  vector    all                         68.2%  (=)          86.4%  (=)          95.5%  (=)        0.783  (=)     95.5%   22
+            type=lookup                      60.0%               80.0%               80.0%             0.700     80.0%    5
+            type=explain                     61.5%               84.6%              100.0%             0.749    100.0%   13
+            type=cross-file                 100.0%              100.0%              100.0%             1.000    100.0%    4
+            named                            90.9%               90.9%              100.0%             0.927    100.0%   11
+            descriptive                      45.5%               81.8%               90.9%             0.639     90.9%   11
+
+  fts       all                         36.4%  (=)          54.5%  (=)          68.2%  (=)        0.469  (=)     90.9%   22
+            type=lookup                      40.0%               60.0%               80.0%             0.540    100.0%    5
+            type=explain                     30.8%               53.8%               69.2%             0.432    100.0%   13
+            type=cross-file                  50.0%               50.0%               50.0%             0.500     50.0%    4
+            named                            36.4%               45.5%               63.6%             0.450     81.8%   11
+            descriptive                      36.4%               63.6%               72.7%             0.488    100.0%   11
+
+  Hybrid misses (gold not in top 5):
+    serializer-dumps             'How does the Serializer turn objects into signed strings?'
+                                 gold src/itsdangerous/serializer.py:309-320, src/itsdangerous/serializer.py:271-276
+                                 got  src/itsdangerous/serializer.py:40-107, src/itsdangerous/signer.py:244-256, docs/signer.rst:1-50
+    key-rotation                 'How are multiple secret keys supported for key rotation?'
+                                 gold src/itsdangerous/signer.py:227-242, src/itsdangerous/signer.py:67-73
+                                 got  src/itsdangerous/serializer.py:237-241, src/itsdangerous/signer.py:176-180, src/itsdangerous/signer.py:76-128
+    timing-attack                "Where does the library make sure signature comparison can't be timing-"
+                                 gold src/itsdangerous/signer.py:24-28
+                                 got  src/itsdangerous/exc.py:36-57, docs/concepts.rst:1-155, docs/signer.rst:1-50

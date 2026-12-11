@@ -1,0 +1,1159 @@
+{
+  "dataset": "micrograd.yaml",
+  "repo": "karpathy/micrograd",
+  "clone_commit": "7bc720e951fe422b8f8814aa5aa1b64121d26b4c",
+  "dataset_commit": "7bc720e951fe422b8f8814aa5aa1b64121d26b4c",
+  "run_at": "2026-12-12T00:38:32",
+  "n_questions": 18,
+  "partial": false,
+  "config": {
+    "fusion": "MRRReranker{'score': 'all', 'weight_vector': 0.5, 'weight_fts': 0.5}",
+    "MAX_SEARCH_RESULTS": 5,
+    "RETRIEVAL_CANDIDATES": 20,
+    "AGENT_MAX_TOOL_HOPS": 6,
+    "AGENT_COMPACT_TOOL_RESULTS": false
+  },
+  "tag": "latest",
+  "ks": [
+    1,
+    3,
+    5
+  ],
+  "k": 5,
+  "summary": {
+    "hybrid": {
+      "all": {
+        "hit@1": 0.5,
+        "hit@3": 0.7777777777777778,
+        "hit@5": 0.8888888888888888,
+        "mrr": 0.6666666666666666,
+        "file_hit@5": 0.8888888888888888,
+        "n": 18
+      },
+      "errors": 0,
+      "type=lookup": {
+        "hit@1": 0.0,
+        "hit@3": 0.6666666666666666,
+        "hit@5": 1.0,
+        "mrr": 0.4166666666666667,
+        "file_hit@5": 1.0,
+        "n": 3
+      },
+      "type=explain": {
+        "hit@1": 0.5833333333333334,
+        "hit@3": 0.75,
+        "hit@5": 0.8333333333333334,
+        "mrr": 0.6875,
+        "file_hit@5": 0.8333333333333334,
+        "n": 12
+      },
+      "type=cross-file": {
+        "hit@1": 0.6666666666666666,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "mrr": 0.8333333333333334,
+        "file_hit@5": 1.0,
+        "n": 3
+      },
+      "named": {
+        "hit@1": 0.875,
+        "hit@3": 0.875,
+        "hit@5": 1.0,
+        "mrr": 0.90625,
+        "file_hit@5": 1.0,
+        "n": 8
+      },
+      "descriptive": {
+        "hit@1": 0.2,
+        "hit@3": 0.7,
+        "hit@5": 0.8,
+        "mrr": 0.475,
+        "file_hit@5": 0.8,
+        "n": 10
+      }
+    },
+    "vector": {
+      "all": {
+        "hit@1": 0.6666666666666666,
+        "hit@3": 0.8333333333333334,
+        "hit@5": 0.9444444444444444,
+        "mrr": 0.7537037037037037,
+        "file_hit@5": 1.0,
+        "n": 18
+      },
+      "errors": 0,
+      "type=lookup": {
+        "hit@1": 0.3333333333333333,
+        "hit@3": 0.6666666666666666,
+        "hit@5": 1.0,
+        "mrr": 0.5111111111111111,
+        "file_hit@5": 1.0,
+        "n": 3
+      },
+      "type=explain": {
+        "hit@1": 0.6666666666666666,
+        "hit@3": 0.8333333333333334,
+        "hit@5": 0.9166666666666666,
+        "mrr": 0.7527777777777778,
+        "file_hit@5": 1.0,
+        "n": 12
+      },
+      "type=cross-file": {
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "mrr": 1.0,
+        "file_hit@5": 1.0,
+        "n": 3
+      },
+      "named": {
+        "hit@1": 0.875,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "mrr": 0.9166666666666666,
+        "file_hit@5": 1.0,
+        "n": 8
+      },
+      "descriptive": {
+        "hit@1": 0.5,
+        "hit@3": 0.7,
+        "hit@5": 0.9,
+        "mrr": 0.6233333333333333,
+        "file_hit@5": 1.0,
+        "n": 10
+      }
+    },
+    "fts": {
+      "all": {
+        "hit@1": 0.3333333333333333,
+        "hit@3": 0.7222222222222222,
+        "hit@5": 0.8333333333333334,
+        "mrr": 0.5249999999999999,
+        "file_hit@5": 0.8333333333333334,
+        "n": 18
+      },
+      "errors": 0,
+      "type=lookup": {
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "mrr": 0.38888888888888884,
+        "file_hit@5": 1.0,
+        "n": 3
+      },
+      "type=explain": {
+        "hit@1": 0.3333333333333333,
+        "hit@3": 0.6666666666666666,
+        "hit@5": 0.8333333333333334,
+        "mrr": 0.5236111111111111,
+        "file_hit@5": 0.8333333333333334,
+        "n": 12
+      },
+      "type=cross-file": {
+        "hit@1": 0.6666666666666666,
+        "hit@3": 0.6666666666666666,
+        "hit@5": 0.6666666666666666,
+        "mrr": 0.6666666666666666,
+        "file_hit@5": 0.6666666666666666,
+        "n": 3
+      },
+      "named": {
+        "hit@1": 0.5,
+        "hit@3": 0.75,
+        "hit@5": 1.0,
+        "mrr": 0.68125,
+        "file_hit@5": 1.0,
+        "n": 8
+      },
+      "descriptive": {
+        "hit@1": 0.2,
+        "hit@3": 0.7,
+        "hit@5": 0.7,
+        "mrr": 0.4,
+        "file_hit@5": 0.7,
+        "n": 10
+      }
+    }
+  },
+  "questions": [
+    {
+      "id": "add-backward",
+      "type": "explain",
+      "named": true,
+      "query": "How does Value.__add__ propagate gradients in its backward function?",
+      "gold": [
+        "micrograd/engine.py:13-22"
+      ],
+      "hybrid": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "micrograd/engine.py:2-94",
+          "README.md:1-74",
+          "test/test_engine.py:28-67",
+          "test/test_engine.py:4-26",
+          "trace_graph.ipynb:1-126"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "vector": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "micrograd/engine.py:2-94",
+          "README.md:1-74",
+          "test/test_engine.py:28-67",
+          "micrograd/nn.py:13-28",
+          "test/test_engine.py:4-26"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "fts": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "micrograd/engine.py:2-94",
+          "README.md:1-74",
+          "trace_graph.ipynb:1-126",
+          "test/test_engine.py:4-26",
+          "test/test_engine.py:28-67"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      }
+    },
+    {
+      "id": "backward-topo-order",
+      "type": "explain",
+      "named": true,
+      "query": "How does Value.backward order the nodes before applying the chain rule?",
+      "gold": [
+        "micrograd/engine.py:54-70"
+      ],
+      "hybrid": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "micrograd/engine.py:2-94",
+          "README.md:1-74",
+          "trace_graph.ipynb:1-126",
+          "test/test_engine.py:4-26",
+          "test/test_engine.py:28-67"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "vector": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "micrograd/engine.py:2-94",
+          "README.md:1-74",
+          "test/test_engine.py:4-26",
+          "test/test_engine.py:28-67",
+          "micrograd/nn.py:13-28"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "fts": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "micrograd/engine.py:2-94",
+          "trace_graph.ipynb:1-126",
+          "README.md:1-74",
+          "test/test_engine.py:4-26",
+          "test/test_engine.py:28-67"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      }
+    },
+    {
+      "id": "mul-gradient",
+      "type": "explain",
+      "named": false,
+      "query": "What gradient does multiplication pass back to each of its two operands?",
+      "gold": [
+        "micrograd/engine.py:24-33"
+      ],
+      "hybrid": {
+        "rank": 2,
+        "file_rank": 2,
+        "results": [
+          "README.md:1-74",
+          "micrograd/engine.py:2-94",
+          "test/test_engine.py:4-26",
+          "test/test_engine.py:28-67",
+          "micrograd/nn.py:13-28"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.5
+      },
+      "vector": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "micrograd/engine.py:2-94",
+          "README.md:1-74",
+          "micrograd/nn.py:13-28",
+          "test/test_engine.py:28-67",
+          "micrograd/nn.py:30-43"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "fts": {
+        "rank": 3,
+        "file_rank": 3,
+        "results": [
+          "README.md:1-74",
+          "test/test_engine.py:4-26",
+          "micrograd/engine.py:2-94",
+          "test/test_engine.py:28-67"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.3333333333333333
+      }
+    },
+    {
+      "id": "pow-restriction",
+      "type": "explain",
+      "named": false,
+      "query": "Why can't a value be raised to the power of another autograd value?",
+      "gold": [
+        "micrograd/engine.py:35-43"
+      ],
+      "hybrid": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "micrograd/engine.py:2-94",
+          "README.md:1-74",
+          "setup.py:1-23",
+          "micrograd/nn.py:13-28",
+          "test/test_engine.py:28-67"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "vector": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "micrograd/engine.py:2-94",
+          "README.md:1-74",
+          "setup.py:1-23",
+          "micrograd/nn.py:4-11",
+          "test/test_engine.py:28-67"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "fts": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "micrograd/engine.py:2-94",
+          "README.md:1-74",
+          "setup.py:1-23",
+          "micrograd/nn.py:13-28",
+          "trace_graph.ipynb:1-126"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      }
+    },
+    {
+      "id": "relu",
+      "type": "explain",
+      "named": true,
+      "query": "How are relu and its derivative implemented?",
+      "gold": [
+        "micrograd/engine.py:45-52"
+      ],
+      "hybrid": {
+        "rank": 4,
+        "file_rank": 4,
+        "results": [
+          "README.md:1-74",
+          "micrograd/nn.py:13-28",
+          "test/test_engine.py:4-26",
+          "micrograd/engine.py:2-94",
+          "test/test_engine.py:28-67"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 1.0,
+        "rr": 0.25
+      },
+      "vector": {
+        "rank": 3,
+        "file_rank": 3,
+        "results": [
+          "README.md:1-74",
+          "micrograd/nn.py:13-28",
+          "micrograd/engine.py:2-94",
+          "micrograd/nn.py:30-43",
+          "micrograd/nn.py:45-60"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.3333333333333333
+      },
+      "fts": {
+        "rank": 5,
+        "file_rank": 5,
+        "results": [
+          "README.md:1-74",
+          "test/test_engine.py:4-26",
+          "test/test_engine.py:28-67",
+          "micrograd/nn.py:13-28",
+          "micrograd/engine.py:2-94"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 1.0,
+        "rr": 0.2
+      }
+    },
+    {
+      "id": "grad-seeding",
+      "type": "lookup",
+      "named": false,
+      "query": "Where is a node's gradient initialised, and where is the output's gradient seeded to 1?",
+      "gold": [
+        "micrograd/engine.py:7-7",
+        "micrograd/engine.py:68-68"
+      ],
+      "hybrid": {
+        "rank": 2,
+        "file_rank": 2,
+        "results": [
+          "README.md:1-74",
+          "micrograd/engine.py:2-94",
+          "trace_graph.ipynb:1-126",
+          "micrograd/nn.py:30-43",
+          "micrograd/nn.py:13-28"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.5
+      },
+      "vector": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "micrograd/engine.py:2-94",
+          "README.md:1-74",
+          "micrograd/nn.py:30-43",
+          "micrograd/nn.py:13-28",
+          "trace_graph.ipynb:1-126"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "fts": {
+        "rank": 3,
+        "file_rank": 3,
+        "results": [
+          "README.md:1-74",
+          "trace_graph.ipynb:1-126",
+          "micrograd/engine.py:2-94",
+          "demo.ipynb:1-181",
+          "demo.ipynb:305-354"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.3333333333333333
+      }
+    },
+    {
+      "id": "division",
+      "type": "explain",
+      "named": false,
+      "query": "How is division supported without writing a dedicated backward function for it?",
+      "gold": [
+        "micrograd/engine.py:87-88",
+        "micrograd/engine.py:90-91"
+      ],
+      "hybrid": {
+        "rank": 2,
+        "file_rank": 2,
+        "results": [
+          "README.md:1-74",
+          "micrograd/engine.py:2-94",
+          "test/test_engine.py:4-26",
+          "test/test_engine.py:28-67",
+          "micrograd/nn.py:13-28"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.5
+      },
+      "vector": {
+        "rank": 2,
+        "file_rank": 2,
+        "results": [
+          "README.md:1-74",
+          "micrograd/engine.py:2-94",
+          "micrograd/nn.py:13-28",
+          "test/test_engine.py:28-67",
+          "test/test_engine.py:4-26"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.5
+      },
+      "fts": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "micrograd/engine.py:2-94",
+          "README.md:1-74",
+          "test/test_engine.py:4-26",
+          "test/test_engine.py:28-67",
+          "demo.ipynb:1-181"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      }
+    },
+    {
+      "id": "reflected-ops",
+      "type": "explain",
+      "named": false,
+      "query": "How do expressions like 2 * x or 1 + x work when the plain number is on the left?",
+      "gold": [
+        "micrograd/engine.py:84-85",
+        "micrograd/engine.py:75-76"
+      ],
+      "hybrid": {
+        "rank": null,
+        "file_rank": null,
+        "results": [
+          "README.md:1-74",
+          "test/test_engine.py:28-67",
+          "test/test_engine.py:4-26",
+          "demo.ipynb:1-181",
+          "trace_graph.ipynb:1-126"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 0.0,
+        "rr": 0.0
+      },
+      "vector": {
+        "rank": 5,
+        "file_rank": 5,
+        "results": [
+          "README.md:1-74",
+          "test/test_engine.py:28-67",
+          "test/test_engine.py:4-26",
+          ".gitignore:1-2",
+          "micrograd/engine.py:2-94"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 1.0,
+        "rr": 0.2
+      },
+      "fts": {
+        "rank": null,
+        "file_rank": null,
+        "results": [
+          "README.md:1-74",
+          "demo.ipynb:1-181",
+          "trace_graph.ipynb:1-126",
+          "test/test_engine.py:4-26",
+          "demo.ipynb:305-354"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 0.0,
+        "rr": 0.0
+      }
+    },
+    {
+      "id": "neuron-forward",
+      "type": "explain",
+      "named": true,
+      "query": "How does a Neuron compute its output?",
+      "gold": [
+        "micrograd/nn.py:20-22"
+      ],
+      "hybrid": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "micrograd/nn.py:13-28",
+          "trace_graph.ipynb:1-126",
+          "README.md:1-74",
+          "micrograd/nn.py:30-43",
+          "demo.ipynb:1-181"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "vector": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "micrograd/nn.py:13-28",
+          "README.md:1-74",
+          "micrograd/nn.py:30-43",
+          "micrograd/engine.py:2-94",
+          "trace_graph.ipynb:1-126"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "fts": {
+        "rank": 4,
+        "file_rank": 3,
+        "results": [
+          "trace_graph.ipynb:1-126",
+          "demo.ipynb:1-181",
+          "micrograd/nn.py:30-43",
+          "micrograd/nn.py:13-28",
+          "README.md:1-74"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 1.0,
+        "rr": 0.25
+      }
+    },
+    {
+      "id": "weight-init",
+      "type": "lookup",
+      "named": false,
+      "query": "What range are the initial weights drawn from, and what does the bias start at?",
+      "gold": [
+        "micrograd/nn.py:15-18"
+      ],
+      "hybrid": {
+        "rank": 4,
+        "file_rank": 1,
+        "results": [
+          "micrograd/nn.py:30-43",
+          "micrograd/engine.py:2-94",
+          "README.md:1-74",
+          "micrograd/nn.py:13-28",
+          "micrograd/nn.py:45-60"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 1.0,
+        "rr": 0.25
+      },
+      "vector": {
+        "rank": 3,
+        "file_rank": 3,
+        "results": [
+          "micrograd/engine.py:2-94",
+          "README.md:1-74",
+          "micrograd/nn.py:13-28",
+          "demo.ipynb:305-354",
+          "trace_graph.ipynb:1-126"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.3333333333333333
+      },
+      "fts": {
+        "rank": 3,
+        "file_rank": 1,
+        "results": [
+          "micrograd/nn.py:30-43",
+          "micrograd/nn.py:45-60",
+          "micrograd/nn.py:13-28",
+          "README.md:1-74",
+          "demo.ipynb:1-181"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.3333333333333333
+      }
+    },
+    {
+      "id": "mlp-last-layer-linear",
+      "type": "explain",
+      "named": true,
+      "query": "Why is the last layer of an MLP linear instead of ReLU?",
+      "gold": [
+        "micrograd/nn.py:47-49"
+      ],
+      "hybrid": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "micrograd/nn.py:45-60",
+          "README.md:1-74",
+          "micrograd/nn.py:30-43",
+          "micrograd/nn.py:13-28",
+          "demo.ipynb:1-181"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "vector": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "micrograd/nn.py:45-60",
+          "micrograd/nn.py:30-43",
+          "README.md:1-74",
+          "micrograd/nn.py:13-28",
+          "micrograd/engine.py:2-94"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "fts": {
+        "rank": 2,
+        "file_rank": 2,
+        "results": [
+          "README.md:1-74",
+          "micrograd/nn.py:45-60",
+          "micrograd/nn.py:13-28",
+          "demo.ipynb:1-181",
+          "micrograd/nn.py:30-43"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.5
+      }
+    },
+    {
+      "id": "zero-grad",
+      "type": "explain",
+      "named": false,
+      "query": "How are all gradients reset before the next training step?",
+      "gold": [
+        "micrograd/nn.py:6-8"
+      ],
+      "hybrid": {
+        "rank": null,
+        "file_rank": null,
+        "results": [
+          "README.md:1-74",
+          "micrograd/engine.py:2-94",
+          "demo.ipynb:179-307",
+          "demo.ipynb:1-181",
+          "test/test_engine.py:4-26"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 0.0,
+        "rr": 0.0
+      },
+      "vector": {
+        "rank": null,
+        "file_rank": 4,
+        "results": [
+          "micrograd/engine.py:2-94",
+          "README.md:1-74",
+          "test/test_engine.py:4-26",
+          "micrograd/nn.py:30-43",
+          "setup.py:1-23"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 0.0,
+        "rr": 0.0
+      },
+      "fts": {
+        "rank": null,
+        "file_rank": null,
+        "results": [
+          "README.md:1-74",
+          "demo.ipynb:179-307",
+          "demo.ipynb:1-181",
+          "micrograd/engine.py:2-94"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 0.0,
+        "rr": 0.0
+      }
+    },
+    {
+      "id": "mlp-parameters",
+      "type": "explain",
+      "named": true,
+      "query": "How does MLP.parameters collect every weight and bias in the network?",
+      "gold": [
+        "micrograd/nn.py:56-57",
+        "micrograd/nn.py:39-40",
+        "micrograd/nn.py:24-25"
+      ],
+      "hybrid": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "micrograd/nn.py:45-60",
+          "demo.ipynb:1-181",
+          "README.md:1-74",
+          "micrograd/nn.py:13-28",
+          "micrograd/nn.py:30-43"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "vector": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "micrograd/nn.py:45-60",
+          "README.md:1-74",
+          "micrograd/nn.py:13-28",
+          "micrograd/nn.py:30-43",
+          "micrograd/engine.py:2-94"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "fts": {
+        "rank": 2,
+        "file_rank": 2,
+        "results": [
+          "demo.ipynb:1-181",
+          "micrograd/nn.py:45-60",
+          "README.md:1-74",
+          "setup.py:1-23",
+          "micrograd/nn.py:4-11"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.5
+      }
+    },
+    {
+      "id": "neuron-builds-graph",
+      "type": "cross-file",
+      "named": true,
+      "query": "When Neuron.__call__ sums wi*xi, which Value methods build the graph and carry the gradients back?",
+      "gold": [
+        "micrograd/nn.py:20-22",
+        "micrograd/engine.py:24-33",
+        "micrograd/engine.py:13-22"
+      ],
+      "hybrid": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "micrograd/nn.py:13-28",
+          "micrograd/engine.py:2-94",
+          "README.md:1-74",
+          "micrograd/nn.py:30-43",
+          "trace_graph.ipynb:1-126"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "vector": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "micrograd/nn.py:13-28",
+          "micrograd/engine.py:2-94",
+          "micrograd/nn.py:30-43",
+          "README.md:1-74",
+          "micrograd/nn.py:45-60"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "fts": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "micrograd/nn.py:13-28",
+          "README.md:1-74",
+          "micrograd/engine.py:2-94",
+          "trace_graph.ipynb:1-126",
+          "micrograd/nn.py:30-43"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      }
+    },
+    {
+      "id": "nonlin-activation",
+      "type": "cross-file",
+      "named": true,
+      "query": "What does a neuron do with its nonlin flag, and how is the gradient of that activation computed?",
+      "gold": [
+        "micrograd/nn.py:20-22",
+        "micrograd/engine.py:45-52"
+      ],
+      "hybrid": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "micrograd/nn.py:13-28",
+          "README.md:1-74",
+          "micrograd/nn.py:30-43",
+          "micrograd/nn.py:45-60",
+          "micrograd/engine.py:2-94"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "vector": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "micrograd/nn.py:13-28",
+          "micrograd/nn.py:30-43",
+          "README.md:1-74",
+          "micrograd/engine.py:2-94",
+          "micrograd/nn.py:45-60"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "fts": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "micrograd/nn.py:13-28",
+          "README.md:1-74",
+          "micrograd/nn.py:45-60",
+          "micrograd/engine.py:2-94",
+          "micrograd/nn.py:30-43"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      }
+    },
+    {
+      "id": "torch-gradient-check",
+      "type": "explain",
+      "named": false,
+      "query": "How do the tests check that the computed gradients are correct?",
+      "gold": [
+        "test/test_engine.py:4-26",
+        "test/test_engine.py:28-67"
+      ],
+      "hybrid": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "test/test_engine.py:4-26",
+          "README.md:1-74",
+          "test/test_engine.py:28-67",
+          "micrograd/engine.py:2-94",
+          "micrograd/nn.py:13-28"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "vector": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "test/test_engine.py:4-26",
+          "test/test_engine.py:28-67",
+          "micrograd/engine.py:2-94",
+          "README.md:1-74",
+          "micrograd/nn.py:13-28"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "fts": {
+        "rank": 2,
+        "file_rank": 2,
+        "results": [
+          "README.md:1-74",
+          "test/test_engine.py:4-26",
+          "micrograd/engine.py:2-94",
+          "test/test_engine.py:28-67"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.5
+      }
+    },
+    {
+      "id": "grads-fill-and-reset",
+      "type": "cross-file",
+      "named": false,
+      "query": "After a forward pass through the network, what fills in every weight's gradient and what clears it before the next step?",
+      "gold": [
+        "micrograd/engine.py:54-70",
+        "micrograd/nn.py:6-8"
+      ],
+      "hybrid": {
+        "rank": 2,
+        "file_rank": 2,
+        "results": [
+          "README.md:1-74",
+          "micrograd/engine.py:2-94",
+          "demo.ipynb:1-181",
+          "test/test_engine.py:4-26",
+          "demo.ipynb:179-307"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.5
+      },
+      "vector": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "micrograd/engine.py:2-94",
+          "README.md:1-74",
+          "micrograd/nn.py:30-43",
+          "micrograd/nn.py:13-28",
+          "test/test_engine.py:28-67"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "fts": {
+        "rank": null,
+        "file_rank": null,
+        "results": [
+          "README.md:1-74",
+          "demo.ipynb:1-181",
+          "demo.ipynb:179-307",
+          "test/test_engine.py:4-26",
+          "test/test_engine.py:28-67"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 0.0,
+        "rr": 0.0
+      }
+    },
+    {
+      "id": "graph-bookkeeping",
+      "type": "lookup",
+      "named": false,
+      "query": "Where does a node remember which inputs and which operation produced it?",
+      "gold": [
+        "micrograd/engine.py:5-11"
+      ],
+      "hybrid": {
+        "rank": 2,
+        "file_rank": 2,
+        "results": [
+          "README.md:1-74",
+          "micrograd/engine.py:2-94",
+          "trace_graph.ipynb:1-126",
+          "micrograd/nn.py:13-28",
+          "demo.ipynb:305-354"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.5
+      },
+      "vector": {
+        "rank": 5,
+        "file_rank": 5,
+        "results": [
+          "README.md:1-74",
+          "micrograd/nn.py:13-28",
+          "micrograd/nn.py:30-43",
+          "trace_graph.ipynb:1-126",
+          "micrograd/engine.py:2-94"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 1.0,
+        "rr": 0.2
+      },
+      "fts": {
+        "rank": 2,
+        "file_rank": 2,
+        "results": [
+          "README.md:1-74",
+          "micrograd/engine.py:2-94",
+          "trace_graph.ipynb:1-126",
+          "demo.ipynb:305-354",
+          "setup.py:1-23"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.5
+      }
+    }
+  ]
+}

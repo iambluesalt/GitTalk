@@ -1,0 +1,167 @@
+repo: karpathy/micrograd
+project_name: micrograd
+commit: 7bc720e951fe422b8f8814aa5aa1b64121d26b4c
+questions:
+  - id: add-backward
+    question: How does Value.__add__ propagate gradients in its backward function?
+    type: explain
+    named: true
+    gold:
+      - file: micrograd/engine.py
+        symbol: Value.__add__
+
+  - id: backward-topo-order
+    question: How does Value.backward order the nodes before applying the chain rule?
+    type: explain
+    named: true
+    gold:
+      - file: micrograd/engine.py
+        symbol: Value.backward
+
+  - id: mul-gradient
+    question: What gradient does multiplication pass back to each of its two operands?
+    type: explain
+    named: false
+    gold:
+      - file: micrograd/engine.py
+        symbol: Value.__mul__
+
+  - id: pow-restriction
+    question: Why can't a value be raised to the power of another autograd value?
+    type: explain
+    named: false
+    gold:
+      - file: micrograd/engine.py
+        symbol: Value.__pow__
+
+  - id: relu
+    question: How are relu and its derivative implemented?
+    type: explain
+    named: true
+    gold:
+      - file: micrograd/engine.py
+        symbol: Value.relu
+
+  - id: grad-seeding
+    question: Where is a node's gradient initialised, and where is the output's gradient seeded to 1?
+    type: lookup
+    named: false
+    gold:
+      - file: micrograd/engine.py
+        lines: [7, 7]      # self.grad = 0 in Value.__init__
+      - file: micrograd/engine.py
+        lines: [68, 68]    # self.grad = 1 in Value.backward
+
+  - id: division
+    question: How is division supported without writing a dedicated backward function for it?
+    type: explain
+    named: false
+    gold:
+      - file: micrograd/engine.py
+        symbol: Value.__truediv__
+      - file: micrograd/engine.py
+        symbol: Value.__rtruediv__
+
+  - id: reflected-ops
+    question: How do expressions like 2 * x or 1 + x work when the plain number is on the left?
+    type: explain
+    named: false
+    gold:
+      - file: micrograd/engine.py
+        symbol: Value.__rmul__
+      - file: micrograd/engine.py
+        symbol: Value.__radd__
+
+  - id: neuron-forward
+    question: How does a Neuron compute its output?
+    type: explain
+    named: true
+    gold:
+      - file: micrograd/nn.py
+        symbol: Neuron.__call__
+
+  - id: weight-init
+    question: What range are the initial weights drawn from, and what does the bias start at?
+    type: lookup
+    named: false
+    gold:
+      - file: micrograd/nn.py
+        symbol: Neuron.__init__
+
+  - id: mlp-last-layer-linear
+    question: Why is the last layer of an MLP linear instead of ReLU?
+    type: explain
+    named: true
+    gold:
+      - file: micrograd/nn.py
+        symbol: MLP.__init__
+
+  - id: zero-grad
+    question: How are all gradients reset before the next training step?
+    type: explain
+    named: false
+    gold:
+      - file: micrograd/nn.py
+        symbol: Module.zero_grad
+
+  - id: mlp-parameters
+    question: How does MLP.parameters collect every weight and bias in the network?
+    type: explain
+    named: true
+    gold:
+      - file: micrograd/nn.py
+        symbol: MLP.parameters
+      - file: micrograd/nn.py
+        symbol: Layer.parameters
+      - file: micrograd/nn.py
+        symbol: Neuron.parameters
+
+  - id: neuron-builds-graph
+    question: When Neuron.__call__ sums wi*xi, which Value methods build the graph and carry the gradients back?
+    type: cross-file
+    named: true
+    gold:
+      - file: micrograd/nn.py
+        symbol: Neuron.__call__
+      - file: micrograd/engine.py
+        symbol: Value.__mul__
+      - file: micrograd/engine.py
+        symbol: Value.__add__
+
+  - id: nonlin-activation
+    question: What does a neuron do with its nonlin flag, and how is the gradient of that activation computed?
+    type: cross-file
+    named: true
+    gold:
+      - file: micrograd/nn.py
+        symbol: Neuron.__call__
+      - file: micrograd/engine.py
+        symbol: Value.relu
+
+  - id: torch-gradient-check
+    question: How do the tests check that the computed gradients are correct?
+    type: explain
+    named: false
+    gold:
+      - file: test/test_engine.py
+        symbol: test_sanity_check
+      - file: test/test_engine.py
+        symbol: test_more_ops
+
+  - id: grads-fill-and-reset
+    question: After a forward pass through the network, what fills in every weight's gradient and what clears it before the next step?
+    type: cross-file
+    named: false
+    gold:
+      - file: micrograd/engine.py
+        symbol: Value.backward
+      - file: micrograd/nn.py
+        symbol: Module.zero_grad
+
+  - id: graph-bookkeeping
+    question: Where does a node remember which inputs and which operation produced it?
+    type: lookup
+    named: false
+    gold:
+      - file: micrograd/engine.py
+        symbol: Value.__init__

@@ -1,0 +1,59 @@
+GitTalk eval — pallets/itsdangerous (22 of 22 questions)
+run 2026-12-10 02:44  |  clone 672971d66a
+
+REPLAY  (40 search queries the agent issued in its run of 2026-12-10T02:24:08)
+  hit = gold lines in the top 5 results
+
+  retriever slice                            Hit@1               Hit@3               Hit@5               MRR    File@5    n
+  hybrid    all                              32.5%               57.5%               77.5%             0.493     95.0%   40
+            type=lookup                      57.1%               85.7%              100.0%             0.719    100.0%    7
+            type=explain                     26.1%               47.8%               73.9%             0.433     91.3%   23
+            type=cross-file                  30.0%               60.0%               70.0%             0.475    100.0%   10
+            named                            33.3%               61.9%               76.2%             0.510     95.2%   21
+            descriptive                      31.6%               52.6%               78.9%             0.475     94.7%   19
+            per question      100.0%  of 22 questions had a search that hit gold in the top 5
+
+  vector    all                              42.5%               60.0%               72.5%             0.534     92.5%   40
+            type=lookup                      57.1%               71.4%               71.4%             0.619     85.7%    7
+            type=explain                     39.1%               52.2%               69.6%             0.491     91.3%   23
+            type=cross-file                  40.0%               70.0%               80.0%             0.575    100.0%   10
+            named                            52.4%               71.4%               76.2%             0.623     95.2%   21
+            descriptive                      31.6%               47.4%               68.4%             0.436     89.5%   19
+            per question       95.5%  of 22 questions had a search that hit gold in the top 5
+
+  fts       all                              32.5%               52.5%               72.5%             0.471     92.5%   40
+            type=lookup                      71.4%              100.0%              100.0%             0.833    100.0%    7
+            type=explain                     21.7%               39.1%               69.6%             0.380     87.0%   23
+            type=cross-file                  30.0%               50.0%               60.0%             0.425    100.0%   10
+            named                            28.6%               38.1%               61.9%             0.393     90.5%   21
+            descriptive                      36.8%               68.4%               84.2%             0.557     94.7%   19
+            per question       90.9%  of 22 questions had a search that hit gold in the top 5
+
+  Hybrid misses (gold not in top 5):
+    signer-sign#3                'class Signer derive_key'
+                                 gold src/itsdangerous/signer.py:222-225, src/itsdangerous/signer.py:215-220
+                                 got  src/itsdangerous/signer.py:76-128, src/itsdangerous/signer.py:182-213, src/itsdangerous/signer.py:129-173
+    urlsafe-compact-json#1       'URLSafeSerializer'
+                                 gold src/itsdangerous/url_safe.py:21-21, src/itsdangerous/_json.py:14-18
+                                 got  src/itsdangerous/url_safe.py:72-76, docs/url_safe.rst:1-22, tests/test_itsdangerous/test_url_safe.py:11-18
+    urlsafe-compact-json#2       'class Serializer'
+                                 gold src/itsdangerous/url_safe.py:21-21, src/itsdangerous/_json.py:14-18
+                                 got  src/itsdangerous/serializer.py:40-107, src/itsdangerous/url_safe.py:72-76, tests/test_itsdangerous/test_url_safe.py:21-24
+    key-rotation#2               'iter_unsigners'
+                                 gold src/itsdangerous/signer.py:227-242, src/itsdangerous/signer.py:67-73
+                                 got  src/itsdangerous/serializer.py:287-307, src/itsdangerous/timed.py:170-228, src/itsdangerous/serializer.py:328-343
+    key-rotation#3               'class Signer'
+                                 gold src/itsdangerous/signer.py:227-242, src/itsdangerous/signer.py:67-73
+                                 got  src/itsdangerous/serializer.py:278-285, src/itsdangerous/signer.py:76-128, src/itsdangerous/serializer.py:40-107
+    separator-validation#2       '_base64_alphabet'
+                                 gold src/itsdangerous/signer.py:144-151
+                                 got  src/itsdangerous/encoding.py:39-48, src/itsdangerous/encoding.py:28-38, src/itsdangerous/url_safe.py:72-76
+    loads-unsafe#4               'unsign payload BadSignature'
+                                 gold src/itsdangerous/serializer.py:367-395, src/itsdangerous/serializer.py:349-365
+                                 got  src/itsdangerous/serializer.py:328-343, src/itsdangerous/exc.py:22-33, src/itsdangerous/signer.py:244-256
+    loads-unsafe#5               'TimestampSigner unsign'
+                                 gold src/itsdangerous/serializer.py:367-395, src/itsdangerous/serializer.py:349-365
+                                 got  docs/timed.rst:1-29, src/itsdangerous/timed.py:22-167, src/itsdangerous/timed.py:170-228
+    salt-none#2                  'class Serializer'
+                                 gold src/itsdangerous/serializer.py:278-285, src/itsdangerous/signer.py:153-156
+                                 got  src/itsdangerous/serializer.py:40-107, src/itsdangerous/url_safe.py:72-76, tests/test_itsdangerous/test_url_safe.py:21-24

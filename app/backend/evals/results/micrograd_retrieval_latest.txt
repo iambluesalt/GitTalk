@@ -1,0 +1,35 @@
+GitTalk eval — karpathy/micrograd (18 of 18 questions)
+run 2026-12-12 00:38  |  clone 7bc720e951
+
+RETRIEVAL  (user questions as search queries)
+  hit = gold lines in the top 5 results
+
+  retriever slice                            Hit@1               Hit@3               Hit@5               MRR    File@5    n
+  hybrid    all                         50.0%  (=)          77.8%  (=)          88.9%  (=)        0.667  (=)     88.9%   18
+            type=lookup                       0.0%               66.7%              100.0%             0.417    100.0%    3
+            type=explain                     58.3%               75.0%               83.3%             0.688     83.3%   12
+            type=cross-file                  66.7%              100.0%              100.0%             0.833    100.0%    3
+            named                            87.5%               87.5%              100.0%             0.906    100.0%    8
+            descriptive                      20.0%               70.0%               80.0%             0.475     80.0%   10
+
+  vector    all                         66.7%  (=)          83.3%  (=)          94.4%  (=)        0.754  (=)    100.0%   18
+            type=lookup                      33.3%               66.7%              100.0%             0.511    100.0%    3
+            type=explain                     66.7%               83.3%               91.7%             0.753    100.0%   12
+            type=cross-file                 100.0%              100.0%              100.0%             1.000    100.0%    3
+            named                            87.5%              100.0%              100.0%             0.917    100.0%    8
+            descriptive                      50.0%               70.0%               90.0%             0.623    100.0%   10
+
+  fts       all                         33.3%  (=)          72.2%  (=)          83.3%  (=)        0.525  (=)     83.3%   18
+            type=lookup                       0.0%              100.0%              100.0%             0.389    100.0%    3
+            type=explain                     33.3%               66.7%               83.3%             0.524     83.3%   12
+            type=cross-file                  66.7%               66.7%               66.7%             0.667     66.7%    3
+            named                            50.0%               75.0%              100.0%             0.681    100.0%    8
+            descriptive                      20.0%               70.0%               70.0%             0.400     70.0%   10
+
+  Hybrid misses (gold not in top 5):
+    reflected-ops                'How do expressions like 2 * x or 1 + x work when the plain number is o'
+                                 gold micrograd/engine.py:84-85, micrograd/engine.py:75-76
+                                 got  README.md:1-74, test/test_engine.py:28-67, test/test_engine.py:4-26
+    zero-grad                    'How are all gradients reset before the next training step?'
+                                 gold micrograd/nn.py:6-8
+                                 got  README.md:1-74, micrograd/engine.py:2-94, demo.ipynb:179-307
