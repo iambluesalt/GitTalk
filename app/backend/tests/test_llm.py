@@ -460,3 +460,34 @@ def test_picker_default_cloud_entry_keeps_the_route(llm, two_pool_route):
 def test_explicit_other_cloud_model_is_pinned(llm, two_pool_route):
     model = llm.get_chat_model("cloud:some-other-groq-model")
     assert isinstance(model, ChatGroq) and model.model_name == "some-other-groq-model"
+
+
+@pytest.fixture()
+def gemini_only(monkeypatch):
+    """Only a Gemini key: no Groq credentials or model at all."""
+    monkeypatch.setattr("services.llm_service.settings.LLM_PROVIDER", "cloud")
+    monkeypatch.setattr("services.llm_service.settings.LLM_ROUTE", "gemini")
+    monkeypatch.setattr("services.llm_service.settings.GOOGLE_API_KEY", "fake-google-key")
+    monkeypatch.setattr("services.llm_service.settings.GEMINI_MODEL", "gemini-test")
+    monkeypatch.setattr("services.llm_service.settings.CLOUD_API_KEY", None)
+    monkeypatch.setattr("services.llm_service.settings.CLOUD_MODEL", None)
+
+
+async def test_list_models_gemini_only_offers_the_route(llm, gemini_only):
+    """A Gemini-only setup still gets a picker entry (it used to need a Groq key)."""
+    assert await llm.list_models() == [
+        {"id": "cloud:gemini-test", "name": "gemini-test", "provider": "Gemini"}
+    ]
+
+
+def test_gemini_only_picker_entry_uses_gemini(llm, gemini_only):
+    """Sending that entry back must build Gemini, not a Groq client named after it."""
+    model = llm.get_chat_model("cloud:gemini-test")
+    assert isinstance(model, ChatGoogleGenerativeAI)
+
+
+async def test_list_models_names_every_provider_in_the_route(llm, two_pool_route):
+    models = await llm.list_models()
+    assert models[0]["id"] == "cloud:fake-model"  # unchanged id, so saved choices survive
+    assert models[0]["name"] == "fake-model → gemini-3.5-flash-lite"
+    assert models[0]["provider"] == "Cloud route"

@@ -163,11 +163,13 @@ class LLMService:
         Providers that recently hit a rate limit are left out for a cooldown.
         """
         override_provider, override_model = self.parse_model_override(model_override)
-        # The model picker lists a single cloud entry, cloud:<CLOUD_MODEL>, and
+        # The model picker lists a single cloud entry (see _route_model_id) and
         # the UI sends it on every message. Choosing it means "the cloud route":
         # keep the LLM_ROUTE chain and its fallbacks instead of pinning every
-        # request to Groq alone.
-        if override_provider == "cloud" and override_model == settings.CLOUD_MODEL:
+        # request to one model.
+        if override_provider == "cloud" and override_model in (
+            settings.CLOUD_MODEL, settings.GEMINI_MODEL
+        ):
             override_model = None
         provider = override_provider or settings.LLM_PROVIDER
 
@@ -317,18 +319,20 @@ class LLMService:
         """
         models: list[dict[str, str]] = []
 
-        # Cloud model (if configured). Selecting it uses the whole LLM_ROUTE
-        # chain (see get_chat_model), so name every model in that chain.
-        if self._cloud_configured() and settings.CLOUD_MODEL:
-            route = self._cloud_providers()
+        # One entry for the cloud route, whichever LLM_ROUTE providers have
+        # keys (Gemini alone counts). Selecting it uses the whole chain (see
+        # get_chat_model), so name every model in that chain.
+        route = self._cloud_providers()
+        if route:
+            names = {"groq": settings.CLOUD_MODEL or "Groq", "gemini": settings.GEMINI_MODEL}
             if len(route) > 1:
-                names = {"groq": settings.CLOUD_MODEL, "gemini": settings.GEMINI_MODEL}
                 name, provider_label = " → ".join(names[p] for p in route), "Cloud route"
+            elif route[0] == "gemini":
+                name, provider_label = settings.GEMINI_MODEL, "Gemini"
             else:
-                name = settings.CLOUD_MODEL
-                provider_label = settings.CLOUD_API_PROVIDER or "Cloud"
+                name, provider_label = names["groq"], settings.CLOUD_API_PROVIDER or "Groq"
             models.append({
-                "id": f"cloud:{settings.CLOUD_MODEL}",
+                "id": f"cloud:{self._route_model_id()}",
                 "name": name,
                 "provider": provider_label,
             })
@@ -367,6 +371,15 @@ class LLMService:
     # ====================================================================
     # Model construction
     # ====================================================================
+
+    def _route_model_id(self) -> str:
+        """The model half of the picker's cloud entry, cloud:<id>.
+
+        CLOUD_MODEL when set (the id earlier versions used, so a choice saved
+        in the browser stays valid), else GEMINI_MODEL for a Gemini-only setup.
+        get_chat_model reads either as "the whole route".
+        """
+        return settings.CLOUD_MODEL or settings.GEMINI_MODEL
 
     def _cloud_configured(self) -> bool:
         return bool(settings.CLOUD_API_KEY and settings.CLOUD_API_BASE_URL)
