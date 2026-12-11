@@ -18,6 +18,7 @@ intent (system prompt, repo map and history budgets). `build_agent_run()` only
 loads what the turn needs and compiles the graph; the route owns SSE
 translation of its `astream_events`.
 """
+import re
 from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable
 
@@ -26,6 +27,7 @@ from langchain_core.messages import (
     BaseMessage,
     HumanMessage,
     SystemMessage,
+    ToolMessage,
     trim_messages,
 )
 from langchain_core.messages.utils import count_tokens_approximately
@@ -154,6 +156,126 @@ def _tool_hops(messages: list[BaseMessage]) -> int:
     return sum(1 for m in messages if isinstance(m, AIMessage) and m.tool_calls)
 
 
+# ============================================================================
+# Tool-result compaction (opt-in: AGENT_COMPACT_TOOL_RESULTS)
+# ============================================================================
+
+# Tool rounds, counted back from the newest, whose results are always sent in full.
+_KEEP_FULL_ROUNDS = 2
+
+_ELIDED_NOTE = (
+    "(Full text was shown in an earlier step and is elided here to save context; "
+    "call read_file on a span above to see it again.)"
+)
+_SEARCH_HEADER = re.compile(r"^### \[\d+\] ")
+_READ_HEADER = re.compile(r"^(?P<path>.+) \(lines (?P<start>\d+)-(?P<end>\d+) of \d+\)$")
+
+
+def _read_span(content: Any) -> tuple[str, int, int] | None:
+    """(path, start, end) from a successful read_file result, else None."""
+    if not isinstance(content, str):
+        return None
+    match = _READ_HEADER.match(content.split("\n", 1)[0])
+    if not match:
+        return None
+    path = match["path"].strip().replace("\\", "/").lstrip("/")
+    return path, int(match["start"]), int(match["end"])
+
+
+def _compact_search(content: Any) -> str | None:
+    """Header lines of a search_codebase result plus the note, or None to keep it."""
+    if not isinstance(content, str):
+        return None
+    headers = [line for line in content.split("\n") if _SEARCH_HEADER.match(line)]
+    if not headers:  # "No matching code found ..." and the like are already short
+        return None
+    return "\n".join([*headers, _ELIDED_NOTE])
+
+
+def compact_tool_results(messages: list[BaseMessage]) -> list[BaseMessage]:
+    """The model's view of `messages`, with stale tool results shrunk.
+
+    Each hop re-sends every earlier tool result, so by hop 4 the prompt is
+    mostly results the model has already acted on. This returns a new list for
+    the model call only; graph state, which the SSE layer and later hops read,
+    keeps every result in full.
+
+    The rule, and why:
+
+    - The latest `_KEEP_FULL_ROUNDS` (2) tool rounds stay in full. The final
+      answer cites file:line, and those citations are accurate only while the
+      model can still see the numbered lines. A model typically cites the
+      round it just got and the one it reacted to (search, then read what the
+      search found), so the last two rounds are the ones it hasn't moved past.
+    - Older search_codebase results shrink to their "### [i] path:a-b — name"
+      headers plus a note. Search returns many candidates, most of them not
+      used, and it is the bulk of the bytes (up to 12k chars a call). Each
+      header still carries a span the model can cite at range level or
+      re-fetch with read_file.
+    - Older read_file results stay in full, unless a later read_file of the
+      same path covers the same lines, in which case they shrink to their
+      "path (lines a-b of n)" header plus the note. A read is the model
+      narrowing in on code it means to use, so it is the likeliest source of a
+      citation. Its header, unlike a search header, is usually the whole file
+      ("lines 1-n of n") and leaves nothing citable once the body is gone.
+      A later read covering the same lines is the one case where the model
+      has provably moved past it.
+    - Anything else (list_files, error strings, non-text content) is left
+      alone; it is small.
+
+    tool_call_id and name are kept (the message is copied with only its
+    content replaced), since providers pair each ToolMessage with the
+    AIMessage tool call that requested it.
+    """
+    # Round number of each message: a round starts at an AIMessage with tool
+    # calls, and its ToolMessages follow it. History holds no tool rounds.
+    rounds: list[int] = []
+    current = -1
+    for m in messages:
+        if isinstance(m, AIMessage) and m.tool_calls:
+            current += 1
+        rounds.append(current)
+    first_full_round = current - _KEEP_FULL_ROUNDS + 1
+    if first_full_round <= 0:
+        return messages
+
+    reads = [(i, _read_span(m.content)) for i, m in enumerate(messages)
+             if isinstance(m, ToolMessage) and m.name == "read_file"]
+
+    def superseded(i: int, span: tuple[str, int, int]) -> bool:
+        path, start, end = span
+        return any(
+            j > i and later is not None and later[0] == path
+            and later[1] <= start and later[2] >= end
+            for j, later in reads
+        )
+
+    compacted: list[BaseMessage] = []
+    for i, (m, round_no) in enumerate(zip(messages, rounds)):
+        new_content = None
+        if isinstance(m, ToolMessage) and 0 <= round_no < first_full_round:
+            if m.name == "search_codebase":
+                new_content = _compact_search(m.content)
+            elif m.name == "read_file":
+                span = _read_span(m.content)
+                if span is not None and superseded(i, span):
+                    header = m.content.split("\n", 1)[0]
+                    new_content = f"{header}\n{_ELIDED_NOTE}"
+        compacted.append(
+            m if new_content is None else m.model_copy(update={"content": new_content})
+        )
+    return compacted
+
+
+def _compact_view(messages: list[BaseMessage]) -> list[BaseMessage]:
+    """`compact_tool_results`, logging what it saved for A/B runs."""
+    view = compact_tool_results(messages)
+    if view is not messages:
+        saved = sum(len(str(a.content)) - len(str(b.content)) for a, b in zip(messages, view))
+        logger.debug(f"Compacted older tool results: {saved} chars not re-sent")
+    return view
+
+
 class AgentState(MessagesState):
     """Graph state: the messages plus what the `route` node decided."""
 
@@ -179,6 +301,7 @@ def build_graph(
     answer_model: Runnable | None = None,
     max_hops: int | None = None,
     route: RouteFn | None = None,
+    compact_results: bool | None = None,
 ) -> Any:
     """Compile one turn: route → (chat | agent ⇄ tools → answer).
 
@@ -187,20 +310,29 @@ def build_graph(
     tool loop. After `max_hops` rounds of tool calls the loop goes to `answer`,
     which runs `answer_model` so the turn ends with an answer built from what
     was gathered, rather than LangGraph's recursion-limit error.
+
+    With `compact_results` (default: AGENT_COMPACT_TOOL_RESULTS), the
+    agent and answer nodes send the model `compact_tool_results(messages)`
+    instead of the full message list; graph state is unchanged either way.
     """
     max_hops = max_hops or settings.AGENT_MAX_TOOL_HOPS
     answer_model = answer_model or model_with_tools
+    if compact_results is None:
+        compact_results = settings.AGENT_COMPACT_TOOL_RESULTS
+    model_view = _compact_view if compact_results else list
 
     async def chat_node(state: AgentState) -> dict:
         return {"messages": [await _stream_message(answer_model, state["messages"])]}
 
     async def agent_node(state: AgentState) -> dict:
-        return {"messages": [await _stream_message(model_with_tools, state["messages"])]}
+        return {"messages": [
+            await _stream_message(model_with_tools, model_view(state["messages"]))
+        ]}
 
     async def answer_node(state: AgentState) -> dict:
         # The nudge is passed to the model only, not stored in graph state
         message = await _stream_message(
-            answer_model, [*state["messages"], HumanMessage(content=_ANSWER_NOW)]
+            answer_model, [*model_view(state["messages"]), HumanMessage(content=_ANSWER_NOW)]
         )
         # Keep text only: a stray tool call here would have no tool to run
         return {"messages": [AIMessage(content=message.content)]}

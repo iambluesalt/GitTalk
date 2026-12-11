@@ -79,7 +79,7 @@ class Settings(BaseSettings):
     MAX_SEARCH_RESULTS: int = 8
     CHUNK_MAX_TOKENS: int = 1000
     RETRIEVAL_CANDIDATES: int = 30
-    # NOTE: RRF scores are min-max normalised, so 0.15 filters ~bottom 15% by
+    # NOTE: fused search scores are min-max normalised, so 0.15 filters ~bottom 15% by
     # relative rank — not absolute relevance. Keep at 0 to use n_results as the
     # only hard cutoff, or raise to 0.05–0.10 to drop the weakest tail.
     MIN_RELEVANCE_SCORE: float = 0.0
@@ -88,6 +88,9 @@ class Settings(BaseSettings):
     # Agent
     # Max model↔tool round trips before the graph is forced to stop.
     AGENT_MAX_TOOL_HOPS: int = 6
+    # Send the model older search results as headers only (state keeps them in
+    # full); see compact_tool_results in services/agent_graph.py. Off until A/B'd.
+    AGENT_COMPACT_TOOL_RESULTS: bool = False
 
     # Performance
     INDEXING_WORKERS: int = 4  # NOTE: indexing pipeline is currently sequential; reserved for future parallelism
