@@ -15,6 +15,10 @@ import {
   Loader2,
   FolderOpen,
   CheckCircle2,
+  Sparkles,
+  PenLine,
+  Compass,
+  BookOpen,
 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { cn } from "~/lib/utils";
@@ -26,7 +30,10 @@ interface ChatMessageProps {
   sources?: CodeReference[];
   toolCalls?: ToolCall[];
   isStreaming?: boolean;
-  isSearching?: boolean;
+  /** The router's decision for this turn ("code" | "follow_up" | "general"), once known */
+  intent?: string;
+  /** When the request was sent (ms since epoch), for the elapsed-time counter */
+  startedAt?: number;
   className?: string;
 }
 
@@ -35,6 +42,23 @@ const TOOL_ICONS: Record<ToolCall["tool"], typeof Search> = {
   read_file: FileCode2,
   list_files: FolderOpen,
 };
+
+/**
+ * What the assistant is doing while nothing is streaming yet, or null when the
+ * tool trail already shows it (a tool call is running).
+ */
+function workingStatus(
+  intent: string | undefined,
+  toolCalls: ToolCall[] | undefined
+): { label: string; Icon: typeof Search } | null {
+  if (toolCalls?.some((c) => c.status === "start")) return null;
+  if (!intent) return { label: "Thinking", Icon: Sparkles };
+  if (intent === "general") return { label: "Writing a reply", Icon: PenLine };
+  if (!toolCalls || toolCalls.length === 0) {
+    return { label: "Working out where to look", Icon: Compass };
+  }
+  return { label: "Reviewing what it found", Icon: BookOpen };
+}
 
 /**
  * Parse <think>...</think> blocks from reasoning models.
@@ -86,7 +110,8 @@ export default function ChatMessage({
   sources,
   toolCalls,
   isStreaming,
-  isSearching,
+  intent,
+  startedAt,
   className,
 }: ChatMessageProps) {
   const isUser = role === "user";
@@ -101,6 +126,13 @@ export default function ChatMessage({
   const [sourcesOpen, setSourcesOpen] = useState(false);
 
   const hasSources = !isUser && sources && sources.length > 0;
+  // Until text arrives the status line says what's happening; the bubble only
+  // appears once it has something in it.
+  const status =
+    !isUser && isStreaming && !answer && !isThinking
+      ? workingStatus(intent, toolCalls)
+      : null;
+  const showBubble = isUser || !!answer || !!thinking || isThinking;
 
   return (
     <div
@@ -158,18 +190,14 @@ export default function ChatMessage({
           </div>
         )}
 
-        {/* Initial waiting state — before the first tool call has been reported */}
-        {!isUser && isSearching && (!toolCalls || toolCalls.length === 0) && (
-          <div className="flex items-center gap-2 px-3 py-2 mb-2 rounded-lg bg-accent/5 border border-accent/10 animate-fade-in">
-            <Search className="w-3.5 h-3.5 text-accent animate-pulse" />
-            <span className="text-xs text-accent font-medium">
-              Searching codebase...
-            </span>
-          </div>
+        {/* What the assistant is doing right now (thinking, choosing where to
+            look, reviewing results, writing), with time elapsed */}
+        {status && (
+          <StatusLine label={status.label} Icon={status.Icon} startedAt={startedAt} />
         )}
 
         {/* Retrieved files indicator — show file names when sources arrive and streaming */}
-        {!isUser && !isSearching && isStreaming && hasSources && !sourcesOpen && (
+        {!isUser && isStreaming && hasSources && !sourcesOpen && (
           <div className="flex items-center gap-2 px-3 py-1.5 mb-2 rounded-lg bg-surface border border-border-subtle animate-fade-in">
             <FileCode2 className="w-3.5 h-3.5 text-accent shrink-0" />
             <div className="flex items-center gap-1.5 flex-wrap min-w-0">
@@ -192,6 +220,7 @@ export default function ChatMessage({
         )}
 
         {/* Message bubble */}
+        {showBubble && (
         <div
           className={cn(
             "rounded-2xl px-4 py-3",
@@ -269,15 +298,7 @@ export default function ChatMessage({
                 >
                   {answer}
                 </ReactMarkdown>
-              ) : (
-                // Show spinner if no answer yet and not in thinking mode
-                !isThinking && isStreaming && !isSearching && (
-                  <div className="flex items-center gap-2 py-1">
-                    <Loader2 className="w-3.5 h-3.5 text-purple/50 animate-spin" />
-                    <span className="text-xs text-text-muted">Generating response...</span>
-                  </div>
-                )
-              )}
+              ) : null}
 
               {isStreaming && answer && (
                 <span className="inline-block w-2 h-4 ml-0.5 bg-purple/80 animate-typewriter-blink align-middle" />
@@ -285,6 +306,7 @@ export default function ChatMessage({
             </div>
           )}
         </div>
+        )}
 
         {/* Sources trigger — compact pill below message */}
         {hasSources && !isStreaming && (
@@ -295,6 +317,41 @@ export default function ChatMessage({
           />
         )}
       </div>
+    </div>
+  );
+}
+
+/* --- Status Line --- */
+
+function StatusLine({
+  label,
+  Icon,
+  startedAt,
+}: {
+  label: string;
+  Icon: typeof Search;
+  startedAt?: number;
+}) {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const seconds = startedAt ? Math.max(0, Math.floor((now - startedAt) / 1000)) : 0;
+
+  return (
+    <div className="flex items-center gap-2 px-1 py-1.5 mb-2 animate-fade-in">
+      <Icon className="w-3.5 h-3.5 shrink-0 text-purple animate-pulse-glow" />
+      <span role="status" aria-live="polite" className="text-xs font-medium text-shimmer">
+        {label}…
+      </span>
+      {seconds >= 1 && (
+        <span aria-hidden="true" className="text-[11px] font-mono tabular-nums text-text-ghost">
+          {seconds}s
+        </span>
+      )}
     </div>
   );
 }

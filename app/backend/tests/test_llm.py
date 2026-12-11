@@ -236,6 +236,7 @@ async def test_generate_title_cloud_mode_skips_ollama(llm, monkeypatch):
 
 @respx.mock
 async def test_check_availability_reports_both(llm, monkeypatch, cloud_settings):
+    monkeypatch.setattr("services.llm_service.settings.LLM_PROVIDER", "hybrid")
     monkeypatch.setattr("services.llm_service.settings.OLLAMA_BASE_URL", "http://localhost:11434")
     monkeypatch.setattr("services.llm_service.settings.OLLAMA_MODEL", "qwen2.5-coder")
     respx.get("http://localhost:11434/api/tags").mock(
@@ -248,12 +249,39 @@ async def test_check_availability_reports_both(llm, monkeypatch, cloud_settings)
 
 @respx.mock
 async def test_check_availability_ollama_down(llm, monkeypatch):
+    monkeypatch.setattr("services.llm_service.settings.LLM_PROVIDER", "hybrid")
     monkeypatch.setattr("services.llm_service.settings.OLLAMA_BASE_URL", "http://localhost:11434")
     monkeypatch.setattr("services.llm_service.settings.CLOUD_API_KEY", None)
+    monkeypatch.setattr("services.llm_service.settings.GOOGLE_API_KEY", None)
     respx.get("http://localhost:11434/api/tags").mock(side_effect=httpx.ConnectError("down"))
 
     status = await llm.check_availability()
     assert status == {"ollama": False, "cloud": False}
+
+
+async def test_check_availability_counts_gemini_as_cloud(llm, monkeypatch):
+    """A Gemini-only route is a working cloud setup even with no Groq key."""
+    monkeypatch.setattr("services.llm_service.settings.OLLAMA_BASE_URL", "http://127.0.0.1:9")
+    monkeypatch.setattr("services.llm_service.settings.CLOUD_API_KEY", None)
+    monkeypatch.setattr("services.llm_service.settings.GOOGLE_API_KEY", "g-key")
+    monkeypatch.setattr("services.llm_service.settings.LLM_ROUTE", "gemini")
+
+    status = await llm.check_availability()
+    assert status["cloud"] is True
+
+
+@respx.mock(assert_all_called=False)
+async def test_check_availability_cloud_mode_never_probes_ollama(llm, monkeypatch, cloud_settings):
+    """Ollama is optional: cloud mode reports it as n/a (None) without a request."""
+    monkeypatch.setattr("services.llm_service.settings.LLM_PROVIDER", "cloud")
+    monkeypatch.setattr("services.llm_service.settings.OLLAMA_BASE_URL", "http://localhost:11434")
+    probe = respx.get("http://localhost:11434/api/tags").mock(
+        return_value=httpx.Response(200, json={"models": []})
+    )
+
+    status = await llm.check_availability()
+    assert status == {"ollama": None, "cloud": True}
+    assert not probe.called
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -262,6 +290,7 @@ async def test_check_availability_ollama_down(llm, monkeypatch):
 
 @respx.mock
 async def test_list_models_includes_ollama_models(llm, monkeypatch):
+    monkeypatch.setattr("services.llm_service.settings.LLM_PROVIDER", "hybrid")
     monkeypatch.setattr("services.llm_service.settings.CLOUD_API_KEY", None)
     monkeypatch.setattr("services.llm_service.settings.OLLAMA_EMBED_MODEL", "nomic-embed-text")
     monkeypatch.setattr("services.llm_service.settings.OLLAMA_BASE_URL", "http://localhost:11434")
@@ -307,6 +336,21 @@ async def test_list_models_ollama_down_returns_cloud_only(llm, monkeypatch):
 
     models = await llm.list_models()
     assert any(m["id"] == "cloud:gpt-4o-mini" for m in models)
+
+
+@respx.mock(assert_all_called=False)
+async def test_list_models_cloud_mode_skips_ollama(llm, monkeypatch, cloud_settings):
+    """In cloud mode the picker offers the cloud route only, and Ollama isn't probed."""
+    monkeypatch.setattr("services.llm_service.settings.LLM_PROVIDER", "cloud")
+    monkeypatch.setattr("services.llm_service.settings.OLLAMA_BASE_URL", "http://localhost:11434")
+    monkeypatch.setattr("services.llm_service.settings.OLLAMA_MODEL", "qwen2.5-coder:7b")
+    probe = respx.get("http://localhost:11434/api/tags").mock(
+        return_value=httpx.Response(200, json={"models": [{"name": "qwen2.5-coder:7b"}]})
+    )
+
+    models = await llm.list_models()
+    assert [m["id"] for m in models] == ["cloud:fake-model"]
+    assert not probe.called
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

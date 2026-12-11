@@ -264,34 +264,52 @@ class LLMService:
         # Fallback: truncate the user message
         return user_message[:60].rstrip()
 
-    async def check_availability(self) -> dict[str, bool]:
-        """Check which LLM providers are reachable."""
-        status: dict[str, bool] = {"ollama": False, "cloud": False}
+    def ollama_in_use(self) -> bool:
+        """Whether this setup ever sends chat to Ollama.
 
-        # Check Ollama
+        Ollama is optional: in cloud mode nothing calls it, so nothing should
+        probe it either. A probe of a server that isn't running costs about 2s
+        on Windows (refused localhost connections are retried), and the health
+        and model endpoints run on every chat page load.
+        """
+        return settings.LLM_PROVIDER in ("ollama", "hybrid")
+
+    async def check_availability(self) -> dict[str, bool | None]:
+        """Check which LLM providers are reachable.
+
+        "ollama" is None (shown as n/a) when the current mode doesn't use it.
+        """
+        status: dict[str, bool | None] = {"ollama": None, "cloud": False}
+
+        if self.ollama_in_use():
+            status["ollama"] = await self._ollama_has_model()
+
+        # Check cloud: any LLM_ROUTE provider with credentials (no network call)
+        status["cloud"] = bool(self._cloud_providers())
+
+        return status
+
+    async def _ollama_has_model(self) -> bool:
+        """True if Ollama answers and has OLLAMA_MODEL pulled."""
         try:
             async with httpx.AsyncClient(timeout=5) as client:
                 resp = await client.get(f"{settings.OLLAMA_BASE_URL}/api/tags")
                 if resp.status_code == 200:
                     models = [m.get("name", "") for m in resp.json().get("models", [])]
                     target = settings.OLLAMA_MODEL
-                    status["ollama"] = any(
+                    return any(
                         m == target or m.startswith(f"{target}:")
                         or m.split(":")[0] == target
                         for m in models
                     )
         except Exception:
             pass
-
-        # Check cloud — just config presence (no network call)
-        status["cloud"] = self._cloud_configured()
-
-        return status
+        return False
 
     async def list_models(self) -> list[dict[str, str]]:
         """
-        List available chat models — exactly one entry per provider (Groq,
-        Ollama), not every locally pulled Ollama tag. Which Ollama model that
+        List available chat models — exactly one entry per provider (the cloud
+        route, Ollama in hybrid/local mode), not every locally pulled Ollama tag. Which Ollama model that
         one entry points at is controlled by OLLAMA_MODEL in Settings, not
         picked ad hoc from the chat header.
 
@@ -316,7 +334,9 @@ class LLMService:
             })
 
         # Ollama — a single entry for the configured chat model, if it's
-        # actually pulled and reachable.
+        # actually pulled and reachable. Not offered (or probed) in cloud mode.
+        if not self.ollama_in_use():
+            return models
         try:
             async with httpx.AsyncClient(timeout=5) as client:
                 resp = await client.get(f"{settings.OLLAMA_BASE_URL}/api/tags")
