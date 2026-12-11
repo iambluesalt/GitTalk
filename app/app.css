@@ -332,6 +332,27 @@ body::before {
 .animate-typewriter-blink {
   animation: typewriter-blink 1s step-end infinite;
 }
+/* A highlight sweeping across text — the assistant's "working" status line */
+.text-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--color-text-muted) 0%,
+    var(--color-text-primary) 50%,
+    var(--color-text-muted) 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 2.5s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .text-shimmer {
+    animation: none;
+    background: none;
+    color: var(--color-text-secondary);
+  }
+}
 .animate-float {
   animation: float 3s ease-in-out infinite;
 }

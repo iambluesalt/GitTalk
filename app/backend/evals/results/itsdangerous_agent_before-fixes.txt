@@ -1,0 +1,26 @@
+GitTalk eval — pallets/itsdangerous (22 of 22 questions)
+run 2026-12-10 02:07  |  clone 672971d66a
+
+AGENT  (model: gemini:gemini-3.5-flash-lite)
+
+  answered                  22   errors: 0
+  answer cites gold         100.0%  (=)
+  tools surfaced gold       100.0%  (=)
+  citations valid           100.0%  (=)
+  citations grounded         99.2%  (-0.8 pts)
+  answers with no citation  0
+  not routed to code        0
+  tool hops (mean)          1.9
+  latency p50 / max         14.5s / 35.4s
+  tokens per answer (mean)  15,003
+
+  slice               cites gold     found   grounded    n
+  type=lookup             100.0%    100.0%      91.7%    5
+  type=explain            100.0%    100.0%     100.0%   13
+  type=cross-file         100.0%    100.0%     100.0%    4
+  named                   100.0%    100.0%      98.4%   11
+  descriptive             100.0%    100.0%     100.0%   11
+
+
+  Ungrounded citations (lines the tools never showed, or that don't exist):
+    none-algorithm               src/itsdangerous/signer.py:84-89         not shown

@@ -47,29 +47,55 @@ class IndexRequest(BaseModel):
     force_reindex: bool = Field(False, description="Force reindexing")
 
 
+CLOUD_PROVIDERS = ("groq", "gemini")
+
+
 class ConfigUpdate(BaseModel):
-    """Partial config update — only include fields you want to change."""
+    """Partial config update — only include fields you want to change.
+
+    Settings that only take effect after a re-index (embedding model and
+    dimensions, chunk size and overlap) are deliberately not editable here:
+    changing them under an existing index breaks search. Set them in .env.
+    Unknown fields are ignored.
+    """
     llm_provider: Optional[Literal["ollama", "cloud", "hybrid"]] = None
+    # Ordered cloud chain, e.g. "gemini,groq"
+    llm_route: Optional[str] = None
     ollama_base_url: Optional[str] = None
     ollama_model: Optional[str] = None
-    ollama_embed_model: Optional[str] = None
     ollama_timeout: Optional[int] = Field(None, ge=10, le=600)
-    cloud_api_provider: Optional[str] = None
+    # Groq
     cloud_api_key: Optional[str] = None
     cloud_api_base_url: Optional[str] = None
     cloud_model: Optional[str] = None
+    # Gemini
+    google_api_key: Optional[str] = None
+    gemini_model: Optional[str] = None
     github_token: Optional[str] = None
     max_repo_size_mb: Optional[int] = Field(None, ge=10, le=5000)
     clone_timeout_seconds: Optional[int] = Field(None, ge=60, le=3600)
     max_context_tokens: Optional[int] = Field(None, ge=1024, le=65536)
     max_search_results: Optional[int] = Field(None, ge=1, le=50)
-    chunk_max_tokens: Optional[int] = Field(None, ge=100, le=5000)
     retrieval_candidates: Optional[int] = Field(None, ge=5, le=200)
     min_relevance_score: Optional[float] = Field(None, ge=0.0, le=1.0)
-    chunk_overlap_lines: Optional[int] = Field(None, ge=0, le=20)
-    embedding_dimensions: Optional[int] = Field(None, ge=128, le=4096)
     embedding_batch_size: Optional[int] = Field(None, ge=1, le=512)
     indexing_workers: Optional[int] = Field(None, ge=1, le=32)
+
+    @field_validator("llm_route")
+    @classmethod
+    def validate_llm_route(cls, v: Optional[str]) -> Optional[str]:
+        """Normalise to a comma list of known providers, each listed once."""
+        if v is None:
+            return v
+        names = [n.strip().lower() for n in v.split(",") if n.strip()]
+        if not names:
+            raise ValueError("llm_route needs at least one provider")
+        unknown = [n for n in names if n not in CLOUD_PROVIDERS]
+        if unknown:
+            raise ValueError(f"Unknown provider(s) {unknown}; use {list(CLOUD_PROVIDERS)}")
+        if len(set(names)) != len(names):
+            raise ValueError("Each provider may appear only once in llm_route")
+        return ",".join(names)
 
 
 # Response Models

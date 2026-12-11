@@ -1,0 +1,217 @@
+repo: pallets/itsdangerous
+project_name: itsdangerous
+commit: 672971d66a2ef9f85151e53283113f33d642dabd
+# Adapted from QUESTION_SETS["itsdangerous"] in app/backend/tests/benchmark_latency.py.
+# Note: Serializer.__init__ and TimestampSigner.unsign have @t.overload stubs, so
+# they are gold-labelled with explicit `lines` on the real implementation instead
+# of a symbol.
+questions:
+  - id: signer-sign
+    question: How does the Signer class sign a value?
+    type: explain
+    named: true
+    gold:
+      - file: src/itsdangerous/signer.py
+        symbol: Signer.sign
+      - file: src/itsdangerous/signer.py
+        symbol: Signer.get_signature
+
+  - id: signature-mismatch
+    question: How is a signature verified and what happens when it doesn't match?
+    type: explain
+    named: false
+    gold:
+      - file: src/itsdangerous/signer.py
+        symbol: Signer.unsign
+      - file: src/itsdangerous/signer.py
+        symbol: Signer.verify_signature
+
+  - id: hmac-algorithm
+    question: Where is the HMACAlgorithm class implemented and how does it compute a signature?
+    type: lookup
+    named: true
+    gold:
+      - file: src/itsdangerous/signer.py
+        symbol: HMACAlgorithm.get_signature
+      - file: src/itsdangerous/signer.py
+        symbol: HMACAlgorithm
+
+  - id: key-derivation
+    question: How is the signing key derived from the secret key and salt?
+    type: explain
+    named: false
+    gold:
+      - file: src/itsdangerous/signer.py
+        symbol: Signer.derive_key
+
+  - id: timestamp-signer-additions
+    question: What does TimestampSigner add on top of Signer?
+    type: explain
+    named: true
+    gold:
+      - file: src/itsdangerous/timed.py
+        symbol: TimestampSigner.sign
+      - file: src/itsdangerous/timed.py
+        lines: [72, 158]   # TimestampSigner.unsign (real implementation, not the overloads)
+
+  - id: expiry-check
+    question: How are expired signatures detected?
+    type: explain
+    named: false
+    gold:
+      - file: src/itsdangerous/timed.py
+        lines: [137, 153]  # max_age check inside TimestampSigner.unsign
+
+  - id: serializer-dumps
+    question: How does the Serializer turn objects into signed strings?
+    type: explain
+    named: true
+    gold:
+      - file: src/itsdangerous/serializer.py
+        symbol: Serializer.dumps
+      - file: src/itsdangerous/serializer.py
+        symbol: Serializer.dump_payload
+
+  - id: urlsafe-compact-json
+    question: What default serializer does URLSafeSerializer use, and how does it keep the JSON compact?
+    type: cross-file
+    named: true
+    gold:
+      - file: src/itsdangerous/url_safe.py
+        lines: [21, 21]    # default_serializer = _CompactJSON
+      - file: src/itsdangerous/_json.py
+        symbol: _CompactJSON.dumps
+
+  - id: base64-padding
+    question: How do base64_encode and base64_decode handle the '=' padding?
+    type: explain
+    named: true
+    gold:
+      - file: src/itsdangerous/encoding.py
+        symbol: base64_encode
+      - file: src/itsdangerous/encoding.py
+        symbol: base64_decode
+
+  - id: payload-compression
+    question: How is the payload compressed in URL-safe serializers, and how does the loader know to decompress it?
+    type: explain
+    named: false
+    gold:
+      - file: src/itsdangerous/url_safe.py
+        symbol: URLSafeSerializerMixin.dump_payload
+      - file: src/itsdangerous/url_safe.py
+        symbol: URLSafeSerializerMixin.load_payload
+
+  - id: bad-payload-error
+    question: What error is raised when a correctly signed payload can't be unserialized, and what does it keep about the cause?
+    type: cross-file
+    named: false
+    gold:
+      - file: src/itsdangerous/serializer.py
+        symbol: Serializer.load_payload
+      - file: src/itsdangerous/exc.py
+        symbol: BadPayload
+
+  - id: badtime-vs-expired
+    question: How does BadTimeSignature differ from SignatureExpired?
+    type: explain
+    named: true
+    gold:
+      - file: src/itsdangerous/exc.py
+        symbol: BadTimeSignature
+      - file: src/itsdangerous/exc.py
+        symbol: SignatureExpired
+
+  - id: key-rotation
+    question: How are multiple secret keys supported for key rotation?
+    type: explain
+    named: false
+    gold:
+      - file: src/itsdangerous/signer.py
+        symbol: Signer.verify_signature
+      - file: src/itsdangerous/signer.py
+        symbol: _make_keys_list
+
+  - id: default-digest
+    question: What is the default digest method?
+    type: lookup
+    named: false
+    gold:
+      - file: src/itsdangerous/signer.py
+        lines: [120, 120]  # Signer.default_digest_method = staticmethod(_lazy_sha1)
+      - file: src/itsdangerous/signer.py
+        lines: [54, 54]    # HMACAlgorithm.default_digest_method
+      - file: src/itsdangerous/signer.py
+        symbol: _lazy_sha1
+
+  - id: separator-validation
+    question: How does the separator character get validated?
+    type: explain
+    named: false
+    gold:
+      - file: src/itsdangerous/signer.py
+        lines: [144, 151]  # sep checked against _base64_alphabet in Signer.__init__
+
+  - id: loads-unsafe
+    question: How does loads_unsafe work?
+    type: explain
+    named: true
+    gold:
+      - file: src/itsdangerous/serializer.py
+        symbol: Serializer._loads_unsafe_impl
+      - file: src/itsdangerous/serializer.py
+        symbol: Serializer.loads_unsafe
+
+  - id: timestamp-packing
+    question: How does TimestampSigner pack the signing time into the token as bytes?
+    type: cross-file
+    named: true
+    gold:
+      - file: src/itsdangerous/timed.py
+        symbol: TimestampSigner.sign
+      - file: src/itsdangerous/encoding.py
+        symbol: int_to_bytes
+
+  - id: default-json-module
+    question: Which module is used to serialize data when no serializer is passed in?
+    type: lookup
+    named: false
+    gold:
+      - file: src/itsdangerous/serializer.py
+        lines: [92, 95]    # Serializer.default_serializer = json
+      - file: src/itsdangerous/serializer.py
+        lines: [216, 217]  # fallback to self.default_serializer in __init__
+
+  - id: salt-none
+    question: If a serializer is created with salt=None, which salt actually ends up in the signing key?
+    type: cross-file
+    named: false
+    gold:
+      - file: src/itsdangerous/serializer.py
+        symbol: Serializer.make_signer
+      - file: src/itsdangerous/signer.py
+        lines: [153, 156]  # Signer falls back to b"itsdangerous.Signer"
+
+  - id: none-algorithm
+    question: What does the NoneAlgorithm do?
+    type: lookup
+    named: true
+    gold:
+      - file: src/itsdangerous/signer.py
+        symbol: NoneAlgorithm
+
+  - id: timing-attack
+    question: Where does the library make sure signature comparison can't be timing-attacked?
+    type: lookup
+    named: false
+    gold:
+      - file: src/itsdangerous/signer.py
+        symbol: SigningAlgorithm.verify_signature
+
+  - id: expired-not-retried
+    question: Why doesn't TimedSerializer.loads try the remaining signers once a signature has expired?
+    type: explain
+    named: true
+    gold:
+      - file: src/itsdangerous/timed.py
+        symbol: TimedSerializer.loads

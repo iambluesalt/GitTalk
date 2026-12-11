@@ -231,3 +231,50 @@ def test_embedding_text_longer_than_raw_text(chunker):
     chunks = _chunk(chunker, SIMPLE_PY, ".py")
     for c in chunks:
         assert len(c.embedding_text) > len(c.text)
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Text files: CRLF checkouts and oversized paragraphs stay under the cap
+# ═══════════════════════════════════════════════════════════════════════════════
+
+def test_crlf_text_file_splits_at_paragraphs(chunker):
+    """Windows checkouts (core.autocrlf=true) are CRLF; "\\n\\n" must still match."""
+    chunker.max_tokens = 100
+    paragraphs = [f"Section {i}. " + "word " * 60 for i in range(6)]
+    content = "\r\n\r\n".join(paragraphs)
+    chunks = _chunk(chunker, content, ".md")
+    assert len(chunks) >= 3
+    for c in chunks:
+        assert c.token_estimate <= chunker.max_tokens + 50
+
+
+def test_single_oversized_paragraph_is_split_by_lines(chunker):
+    """A lockfile-like block with no blank lines must not become one giant chunk."""
+    chunker.max_tokens = 100
+    content = "\n".join(f'name = "pkg-{i}" version = "1.0.{i}"' for i in range(200))
+    chunks = _chunk(chunker, content, ".toml")
+    assert len(chunks) > 1
+    for c in chunks:
+        assert c.token_estimate <= chunker.max_tokens + 50
+
+
+@pytest.mark.parametrize("name", ["uv.lock", "Pipfile.lock", "bun.lock"])
+def test_lockfiles_are_excluded(tmp_path, name):
+    from utils.exclusions import should_exclude
+
+    f = tmp_path / name
+    f.write_text("x")
+    assert should_exclude(f, tmp_path, [])
+
+
+def test_very_long_lines_are_capped_and_line_numbers_kept(chunker):
+    """Notebook outputs embed images as one huge base64 line; no chunk may carry it whole."""
+    chunker.max_tokens = 500
+    blob = '      "image/png": "' + "iVBORw0KGgo" * 5000 + '"'
+    content = "\n".join(['{', ' "cells": [', blob, ' ]', '}'])
+    chunks = _chunk(chunker, content, ".ipynb")
+    assert chunks
+    for c in chunks:
+        assert c.token_estimate <= chunker.max_tokens + 50
+        assert c.line_end - c.line_start + 1 == c.text.count("\n") + 1
+    assert any("chars omitted]" in c.text for c in chunks)

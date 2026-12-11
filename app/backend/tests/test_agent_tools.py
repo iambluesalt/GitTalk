@@ -322,3 +322,90 @@ def test_result_to_reference_truncates_snippet():
     ref = result_to_reference(_make_search_result(text="z" * 2000))
     assert len(ref.code_snippet) == 500
     assert ref.file_path == "src/auth.py"
+
+
+# ── search results carry real line numbers ───────────────────────────────────
+
+def test_search_results_number_each_line_from_line_start():
+    """The model cites lines; numbering them stops it miscounting long chunks."""
+    from services.agent_tools import format_search_results
+
+    text = "def backward(self):\n    topo = []\n    visited = set()"
+    out = format_search_results([_make_search_result(line_start=54, line_end=56, text=text)])
+    assert "54\tdef backward(self):" in out
+    assert "56\t    visited = set()" in out
+
+
+def test_continuation_breadcrumb_is_not_numbered():
+    from services.agent_tools import format_search_results
+
+    text = "# ... continued from: def big():\n    x = 1\n    return x"
+    out = format_search_results([_make_search_result(line_start=40, line_end=41, text=text)])
+    assert "\n# ... continued from: def big():\n40\t    x = 1\n41\t    return x" in out
+
+
+def _src(start: int, end: int) -> str:
+    """Chunk text whose every line names its own line number."""
+    return "\n".join(f"L{n}" for n in range(start, end + 1))
+
+
+def test_chunks_with_a_gap_stay_separate_and_numbered():
+    """Methods separated by a blank line (micrograd's nn.py) must not merge.
+
+    They used to merge without the blank line, so the text no longer matched
+    the span, numbering was skipped and the model's citations drifted.
+    """
+    from services.agent_tools import dedup_overlapping, format_search_results
+
+    merged = dedup_overlapping([
+        _make_search_result(line_start=13, line_end=15, text=_src(13, 15)),
+        _make_search_result(line_start=17, line_end=18, text=_src(17, 18)),
+    ])
+    assert [(r.line_start, r.line_end) for r in merged] == [(13, 15), (17, 18)]
+    out = format_search_results(merged)
+    assert "15\tL15" in out and "17\tL17" in out
+
+
+def test_overlapping_continuation_merges_into_numbered_block():
+    """A split function's second half (with its breadcrumb) overlaps the first."""
+    from services.agent_tools import dedup_overlapping, format_search_results
+
+    head = _make_search_result(line_start=40, line_end=60, text=_src(40, 60))
+    tail = _make_search_result(
+        line_start=58, line_end=75, text="# ... continued from: def big():\n" + _src(58, 75)
+    )
+    [merged] = dedup_overlapping([tail, head])
+    assert (merged.line_start, merged.line_end) == (40, 75)
+    assert merged.text == _src(40, 75)
+    out = format_search_results([merged])
+    assert "40\tL40" in out and "61\tL61" in out and "75\tL75" in out
+
+
+def test_adjacent_chunks_merge_into_numbered_block():
+    from services.agent_tools import dedup_overlapping, format_search_results
+
+    [merged] = dedup_overlapping([
+        _make_search_result(line_start=1, line_end=3, text=_src(1, 3)),
+        _make_search_result(line_start=4, line_end=6, text=_src(4, 6)),
+    ])
+    assert merged.text == _src(1, 6)
+    assert "6\tL6" in format_search_results([merged])
+
+
+def test_contained_chunk_merges_without_duplication():
+    from services.agent_tools import dedup_overlapping
+
+    [merged] = dedup_overlapping([
+        _make_search_result(line_start=1, line_end=10, text=_src(1, 10)),
+        _make_search_result(line_start=3, line_end=5, text=_src(3, 5)),
+    ])
+    assert merged.text == _src(1, 10)
+
+
+def test_mismatched_span_is_left_unnumbered():
+    """Merged results can skip lines; wrong numbers are worse than none."""
+    from services.agent_tools import format_search_results
+
+    text = "line a\nline b"
+    out = format_search_results([_make_search_result(line_start=10, line_end=20, text=text)])
+    assert "line a\nline b" in out and "\t" not in out

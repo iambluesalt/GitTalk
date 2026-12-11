@@ -1,0 +1,2914 @@
+{
+  "dataset": "itsdangerous.yaml",
+  "repo": "pallets/itsdangerous",
+  "clone_commit": "672971d66a2ef9f85151e53283113f33d642dabd",
+  "dataset_commit": "672971d66a2ef9f85151e53283113f33d642dabd",
+  "run_at": "2026-12-10T02:43:41",
+  "n_questions": 22,
+  "partial": false,
+  "config": {
+    "fusion": "MRRReranker{'score': 'all', 'weight_vector': 0.5, 'weight_fts': 0.5}",
+    "MAX_SEARCH_RESULTS": 5,
+    "RETRIEVAL_CANDIDATES": 20,
+    "AGENT_MAX_TOOL_HOPS": 6,
+    "AGENT_COMPACT_TOOL_RESULTS": true
+  },
+  "tag": "compact",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "rpm": 12,
+  "summary": {
+    "all": {
+      "n": 22,
+      "cited_gold": 0.9545454545454546,
+      "found_gold": 1.0,
+      "citation_valid": 1.0,
+      "citation_grounded": 1.0,
+      "no_citations": 0,
+      "not_routed_to_code": 0,
+      "hops_mean": 2.1818181818181817,
+      "latency_p50_s": 15.629999999999999,
+      "latency_max_s": 52.91,
+      "tokens_mean": 16087.954545454546
+    },
+    "errors": 0,
+    "type=lookup": {
+      "n": 5,
+      "cited_gold": 1.0,
+      "found_gold": 1.0,
+      "citation_valid": 1.0,
+      "citation_grounded": 1.0,
+      "no_citations": 0,
+      "not_routed_to_code": 0,
+      "hops_mean": 1.4,
+      "latency_p50_s": 15.81,
+      "latency_max_s": 19.8,
+      "tokens_mean": 10997.4
+    },
+    "type=explain": {
+      "n": 13,
+      "cited_gold": 1.0,
+      "found_gold": 1.0,
+      "citation_valid": 1.0,
+      "citation_grounded": 1.0,
+      "no_citations": 0,
+      "not_routed_to_code": 0,
+      "hops_mean": 2.230769230769231,
+      "latency_p50_s": 15.45,
+      "latency_max_s": 52.91,
+      "tokens_mean": 17037.23076923077
+    },
+    "type=cross-file": {
+      "n": 4,
+      "cited_gold": 0.75,
+      "found_gold": 1.0,
+      "citation_valid": 1.0,
+      "citation_grounded": 1.0,
+      "no_citations": 0,
+      "not_routed_to_code": 0,
+      "hops_mean": 3.0,
+      "latency_p50_s": 14.68,
+      "latency_max_s": 33.1,
+      "tokens_mean": 19366.0
+    },
+    "named": {
+      "n": 11,
+      "cited_gold": 1.0,
+      "found_gold": 1.0,
+      "citation_valid": 1.0,
+      "citation_grounded": 1.0,
+      "no_citations": 0,
+      "not_routed_to_code": 0,
+      "hops_mean": 2.1818181818181817,
+      "latency_p50_s": 17.17,
+      "latency_max_s": 52.91,
+      "tokens_mean": 16952.272727272728
+    },
+    "descriptive": {
+      "n": 11,
+      "cited_gold": 0.9090909090909091,
+      "found_gold": 1.0,
+      "citation_valid": 1.0,
+      "citation_grounded": 1.0,
+      "no_citations": 0,
+      "not_routed_to_code": 0,
+      "hops_mean": 2.1818181818181817,
+      "latency_p50_s": 13.21,
+      "latency_max_s": 34.67,
+      "tokens_mean": 15223.636363636364
+    }
+  },
+  "questions": [
+    {
+      "id": "signer-sign",
+      "type": "explain",
+      "named": true,
+      "question": "How does the Signer class sign a value?",
+      "gold": [
+        "src/itsdangerous/signer.py:222-225",
+        "src/itsdangerous/signer.py:215-220"
+      ],
+      "intent": "code",
+      "cited_gold": true,
+      "found_gold": true,
+      "n_citations": 7,
+      "n_valid": 7,
+      "n_grounded": 7,
+      "citations": [
+        {
+          "cited": "src/itsdangerous/signer.py:224-224",
+          "resolved": "src/itsdangerous/signer.py:224-224",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:218-218",
+          "resolved": "src/itsdangerous/signer.py:218-218",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:182-211",
+          "resolved": "src/itsdangerous/signer.py:182-211",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:170-171",
+          "resolved": "src/itsdangerous/signer.py:170-171",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:219-219",
+          "resolved": "src/itsdangerous/signer.py:219-219",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:220-220",
+          "resolved": "src/itsdangerous/signer.py:220-220",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:225-225",
+          "resolved": "src/itsdangerous/signer.py:225-225",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        }
+      ],
+      "hops": 3,
+      "seen": [
+        [
+          "src/itsdangerous/serializer.py",
+          40,
+          107
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          222,
+          225
+        ],
+        [
+          "docs/signer.rst",
+          1,
+          50
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          278,
+          285
+        ],
+        [
+          "tests/test_itsdangerous/test_signer.py",
+          18,
+          102
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          15,
+          28
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          215,
+          220
+        ],
+        [
+          "tests/test_itsdangerous/test_signer.py",
+          13,
+          15
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          31,
+          37
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          222,
+          225
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          182,
+          213
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          76,
+          173
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          215,
+          220
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          67,
+          73
+        ]
+      ],
+      "tool_calls": [
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "class Signer sign"
+          }
+        },
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "def get_signature"
+          }
+        },
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "def derive_key"
+          }
+        }
+      ],
+      "latency_s": 22.81,
+      "input_tokens": 21883,
+      "output_tokens": 598,
+      "answer": "The `Signer` class (found in `src/itsdangerous/signer.py`) signs a value by combining the original value, a separator, and a cryptographic signature. \n\nHere is the step-by-step process of how `Signer.sign(value)` works:\n\n1. **Normalize the Value:**\n   The input `value` (which can be a `str` or `bytes`) is converted to `bytes` using `want_bytes(value)` (`src/itsdangerous/signer.py:224`).\n\n2. **Derive the Signing Key:**\n   `Signer` calls `self.derive_key()` (`src/itsdangerous/signer.py:218`), which takes the secret key (or the newest key if a list of keys is provided for key rotation) and combines it with a `salt` according to the configured `key_derivation` method (defaulting to `\"django-concat\"`) (`src/itsdangerous/signer.py:182-211`):\n   - **`django-concat`**: Combines `salt + b\"signer\" + secret_key` and hashes it with the `digest_method`.\n   - **`concat`**: Combines `salt + secret_key` and hashes it with the `digest_method`.\n   - **`hmac`**: Computes an HMAC of the `salt` using `secret_key`.\n   - **`none`**: Uses the raw `secret_key` directly without derivation.\n\n3. **Generate the Raw Signature:**\n   The derived key and the byte-encoded value are passed to the signing algorithm (`self.algorithm.get_signature(key, value)`), which defaults to `HMACAlgorithm` using `sha1` (`src/itsdangerous/signer.py:170-171, 219`). \n\n4. **Base64 Encode the Signature:**\n   The resulting raw signature bytes are URL-safe base64-encoded using `base64_encode(sig)` (`src/itsdangerous/signer.py:220`).\n\n5. **Construct the Signed Output:**\n   Finally, `sign` joins the original byte value, the separator (`self.sep`, which defaults to `b\".\"`), and the encoded signature bytes (`src/itsdangerous/signer.py:225`):\n   $$\\text{signed\\_value} = \\text{value} + \\text{sep} + \\text{signature}$$"
+    },
+    {
+      "id": "signature-mismatch",
+      "type": "explain",
+      "named": false,
+      "question": "How is a signature verified and what happens when it doesn't match?",
+      "gold": [
+        "src/itsdangerous/signer.py:244-256",
+        "src/itsdangerous/signer.py:227-242"
+      ],
+      "intent": "code",
+      "cited_gold": true,
+      "found_gold": true,
+      "n_citations": 11,
+      "n_valid": 11,
+      "n_grounded": 11,
+      "citations": [
+        {
+          "cited": "src/itsdangerous/signer.py:244-256",
+          "resolved": "src/itsdangerous/signer.py:244-256",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:248-251",
+          "resolved": "src/itsdangerous/signer.py:248-251",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:230-230",
+          "resolved": "src/itsdangerous/signer.py:230-230",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:229-232",
+          "resolved": "src/itsdangerous/signer.py:229-232",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:236-237",
+          "resolved": "src/itsdangerous/signer.py:236-237",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:24-28",
+          "resolved": "src/itsdangerous/signer.py:24-28",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:239-239",
+          "resolved": "src/itsdangerous/signer.py:239-239",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:248-249",
+          "resolved": "src/itsdangerous/signer.py:248-249",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:256-256",
+          "resolved": "src/itsdangerous/signer.py:256-256",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:254-254",
+          "resolved": "src/itsdangerous/signer.py:254-254",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:258-266",
+          "resolved": "src/itsdangerous/signer.py:258-266",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        }
+      ],
+      "hops": 2,
+      "seen": [
+        [
+          "src/itsdangerous/signer.py",
+          258,
+          266
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          244,
+          256
+        ],
+        [
+          "docs/signer.rst",
+          1,
+          50
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          227,
+          242
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          349,
+          365
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          48,
+          64
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          76,
+          128
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          15,
+          28
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          227,
+          242
+        ],
+        [
+          "docs/signer.rst",
+          1,
+          50
+        ]
+      ],
+      "tool_calls": [
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "verify_signature unsign validate"
+          }
+        },
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "class HMACAlgorithm verify_signature"
+          }
+        }
+      ],
+      "latency_s": 18.18,
+      "input_tokens": 14141,
+      "output_tokens": 794,
+      "answer": "In `itsdangerous`, verification happens when a signed value is processed by a `Signer` (or higher-level serializer) using methods like `unsign()`, `validate()`, or `loads()`. \n\nHere is how signature verification works step-by-step, and what happens when it fails.\n\n---\n\n### How a Signature is Verified\n\nWhen you call `Signer.unsign(signed_value)`, the following steps occur (`src/itsdangerous/signer.py:244-256`):\n\n1. **Separation**: \n   The signed value (e.g., `value.signature`) is converted to bytes and split by the separator (typically `.`) into the payload `value` and the signature `sig` using `rsplit(self.sep, 1)` (`src/itsdangerous/signer.py:248-251`).\n2. **Base64 Decoding**: \n   The signature part (`sig`) is base64-decoded (`src/itsdangerous/signer.py:230`). If decoding fails (e.g., malformed encoding), verification immediately returns `False` (`src/itsdangerous/signer.py:229-232`).\n3. **Key Derivation and Algorithm Check**: \n   The signer loops through its configured secret keys (supporting key rotation, checked from newest to oldest) and derives the signing key using the configured salt and key derivation scheme (`src/itsdangerous/signer.py:236-237`).\n4. **Constant-Time Comparison**: \n   The algorithm computes the expected signature over the payload using `HMAC` (or another signing algorithm) and compares it against the provided signature using `hmac.compare_digest()`, which prevents timing attacks (`src/itsdangerous/signer.py:24-28`, `src/itsdangerous/signer.py:239`).\n\n---\n\n### What Happens When It Doesn't Match?\n\nDepending on the method called, a mismatch results in either an exception or a boolean value:\n\n1. **`Signer.unsign(signed_value)`**:\n   - If the separator is missing, it raises `BadSignature(\"No '.' found in value\")` (`src/itsdangerous/signer.py:248-249`).\n   - If the signature does not match (or decoding fails), it raises a **`BadSignature`** exception containing the extracted payload (`src/itsdangerous/signer.py:256`):\n     ```python\n     raise BadSignature(f\"Signature {sig!r} does not match\", payload=value)\n     ```\n   - If successful, it returns the raw payload bytes (`src/itsdangerous/signer.py:254`).\n\n2. **`Signer.validate(signed_value)`**:\n   - Wraps `unsign()` in a `try...except BadSignature` block. If `BadSignature` is raised, it catches it and returns `False`; otherwise, it returns `True` (`src/itsdangerous/signer.py:258-266`).\n\n3. **Serializers (`Serializer.loads(...)`)**:\n   - Serializers call `unsign()` internally. If verification fails, `BadSignature` propagates up. \n   - Note that for timestamp-based serializers (`TimedSerializer`), expired signatures raise **`SignatureExpired`** (which inherits from `BadSignature`), providing the age and date signed alongside the payload."
+    },
+    {
+      "id": "hmac-algorithm",
+      "type": "lookup",
+      "named": true,
+      "question": "Where is the HMACAlgorithm class implemented and how does it compute a signature?",
+      "gold": [
+        "src/itsdangerous/signer.py:62-64",
+        "src/itsdangerous/signer.py:48-64"
+      ],
+      "intent": "code",
+      "cited_gold": true,
+      "found_gold": true,
+      "n_citations": 3,
+      "n_valid": 3,
+      "n_grounded": 3,
+      "citations": [
+        {
+          "cited": "src/itsdangerous/signer.py:48-64",
+          "resolved": "src/itsdangerous/signer.py:48-64",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:56-60",
+          "resolved": "src/itsdangerous/signer.py:56-60",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:62-64",
+          "resolved": "src/itsdangerous/signer.py:62-64",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        }
+      ],
+      "hops": 1,
+      "seen": [
+        [
+          "src/itsdangerous/signer.py",
+          48,
+          64
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          15,
+          28
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          76,
+          128
+        ],
+        [
+          "docs/signer.rst",
+          1,
+          50
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          31,
+          37
+        ]
+      ],
+      "tool_calls": [
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "class HMACAlgorithm"
+          }
+        }
+      ],
+      "latency_s": 19.8,
+      "input_tokens": 8074,
+      "output_tokens": 292,
+      "answer": "The `HMACAlgorithm` class is implemented in **`src/itsdangerous/signer.py`** (lines 48\u201364).\n\n### How it computes a signature:\n\n1. **Initialization (`__init__`)**:\n   It accepts an optional `digest_method` (which defaults to SHA1 via `_lazy_sha1`). If no digest method is provided, it falls back to its `default_digest_method` (`src/itsdangerous/signer.py:56-60`).\n\n2. **Signature Generation (`get_signature`)**:\n   When `get_signature(key, value)` is called, it computes the HMAC using Python's built-in `hmac` module (`src/itsdangerous/signer.py:62-64`):\n   ```python\n   def get_signature(self, key: bytes, value: bytes) -> bytes:\n       mac = hmac.new(key, msg=value, digestmod=self.digest_method)\n       return mac.digest()\n   ```\n   - It initializes an HMAC object with the provided secret `key`, message `value`, and the configured `digest_method`.\n   - It returns the binary digest (`mac.digest()`) of the message."
+    },
+    {
+      "id": "key-derivation",
+      "type": "explain",
+      "named": false,
+      "question": "How is the signing key derived from the secret key and salt?",
+      "gold": [
+        "src/itsdangerous/signer.py:182-213"
+      ],
+      "intent": "code",
+      "cited_gold": true,
+      "found_gold": true,
+      "n_citations": 5,
+      "n_valid": 5,
+      "n_grounded": 5,
+      "citations": [
+        {
+          "cited": "src/itsdangerous/signer.py:182-211",
+          "resolved": "src/itsdangerous/signer.py:182-211",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:202-205",
+          "resolved": "src/itsdangerous/signer.py:202-205",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:200-201",
+          "resolved": "src/itsdangerous/signer.py:200-201",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:206-209",
+          "resolved": "src/itsdangerous/signer.py:206-209",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:210-211",
+          "resolved": "src/itsdangerous/signer.py:210-211",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        }
+      ],
+      "hops": 1,
+      "seen": [
+        [
+          "src/itsdangerous/signer.py",
+          182,
+          213
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          76,
+          173
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          176,
+          180
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          67,
+          73
+        ]
+      ],
+      "tool_calls": [
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "derive_key"
+          }
+        }
+      ],
+      "latency_s": 9.57,
+      "input_tokens": 8299,
+      "output_tokens": 380,
+      "answer": "In `itsdangerous`, the signing key is derived from the secret key and salt using the `derive_key` method on the `Signer` class (`src/itsdangerous/signer.py:182-211`). \n\nThe way the signing key is derived depends on the `key_derivation` configuration option (which defaults to `\"django-concat\"`):\n\n1. **`\"django-concat\"` (Default)**:\n   Concatenates the salt, the literal bytes `b\"signer\"`, and the secret key, and then computes the digest using the specified `digest_method` (`src/itsdangerous/signer.py:202-205`):\n   $$\\text{digest}(\\text{salt} + \\text{b\"signer\"} + \\text{secret\\_key})$$\n\n2. **`\"concat\"`**:\n   Concatenates the salt and the secret key directly, then computes the digest using the specified `digest_method` (`src/itsdangerous/signer.py:200-201`):\n   $$\\text{digest}(\\text{salt} + \\text{secret\\_key})$$\n\n3. **`\"hmac\"`**:\n   Computes an HMAC using the secret key as the key and the salt as the message payload (`src/itsdangerous/signer.py:206-209`):\n   $$\\text{HMAC}_{\\text{secret\\_key}}(\\text{salt})$$\n\n4. **`\"none\"`**:\n   Does not perform any derivation; the signing key is simply the raw secret key itself (`src/itsdangerous/signer.py:210-211`)."
+    },
+    {
+      "id": "timestamp-signer-additions",
+      "type": "explain",
+      "named": true,
+      "question": "What does TimestampSigner add on top of Signer?",
+      "gold": [
+        "src/itsdangerous/timed.py:45-51",
+        "src/itsdangerous/timed.py:72-158"
+      ],
+      "intent": "code",
+      "cited_gold": true,
+      "found_gold": true,
+      "n_citations": 11,
+      "n_valid": 11,
+      "n_grounded": 11,
+      "citations": [
+        {
+          "cited": "src/itsdangerous/timed.py:22-22",
+          "resolved": "src/itsdangerous/timed.py:22-22",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "docs/timed.rst:6-9",
+          "resolved": "docs/timed.rst:6-9",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/timed.py:45-51",
+          "resolved": "src/itsdangerous/timed.py:45-51",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/timed.py:60-60",
+          "resolved": "src/itsdangerous/timed.py:60-60",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/timed.py:138-138",
+          "resolved": "src/itsdangerous/timed.py:138-138",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/timed.py:141-146",
+          "resolved": "src/itsdangerous/timed.py:141-146",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/timed.py:148-153",
+          "resolved": "src/itsdangerous/timed.py:148-153",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/timed.py:65-70",
+          "resolved": "src/itsdangerous/timed.py:65-70",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/timed.py:155-156",
+          "resolved": "src/itsdangerous/timed.py:155-156",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/timed.py:29-33",
+          "resolved": "src/itsdangerous/timed.py:29-33",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/timed.py:35-43",
+          "resolved": "src/itsdangerous/timed.py:35-43",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        }
+      ],
+      "hops": 1,
+      "seen": [
+        [
+          "docs/timed.rst",
+          1,
+          29
+        ],
+        [
+          "src/itsdangerous/timed.py",
+          22,
+          167
+        ],
+        [
+          "src/itsdangerous/timed.py",
+          170,
+          228
+        ],
+        [
+          "tests/test_itsdangerous/test_timed.py",
+          29,
+          93
+        ]
+      ],
+      "tool_calls": [
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "TimestampSigner"
+          }
+        }
+      ],
+      "latency_s": 10.95,
+      "input_tokens": 10045,
+      "output_tokens": 459,
+      "answer": "`TimestampSigner` inherits from `Signer` (`src/itsdangerous/timed.py:22`) and adds functionality for embedding, validating, and expiring timestamps within the signature (`docs/timed.rst:6-9`). \n\nSpecifically, it adds:\n\n1. **Timestamp Embedding (`sign`)**:\n   - When signing a value, it automatically appends the current timestamp (encoded as base64 bytes) to the value before generating the cryptographic signature (`src/itsdangerous/timed.py:45-51`).\n\n2. **Expiration Validation (`unsign` & `validate`)**:\n   - The `unsign()` and `validate()` methods accept a `max_age` argument (in seconds) (`src/itsdangerous/timed.py:60, 138`).\n   - If the age of the signature exceeds `max_age`, it raises a `SignatureExpired` exception (`src/itsdangerous/timed.py:141-146`), which is a subclass of `BadTimeSignature` and `BadSignature`.\n   - It also handles clock skew or future timestamps by raising `SignatureExpired` if the age is negative (`src/itsdangerous/timed.py:148-153`).\n\n3. **Returning the Signed Timestamp (`return_timestamp`)**:\n   - `unsign()` accepts a `return_timestamp=True` flag, which causes it to return a tuple containing both the original payload bytes and a timezone-aware `datetime.datetime` object (in UTC) representing when the signature was created (`src/itsdangerous/timed.py:65-70, 155-156`).\n\n4. **Helper Methods**:\n   - `get_timestamp()`: Returns the current epoch integer timestamp (`src/itsdangerous/timed.py:29-33`).\n   - `timestamp_to_datetime(ts)`: Converts an integer epoch timestamp into a timezone-aware UTC `datetime` object (`src/itsdangerous/timed.py:35-43`)."
+    },
+    {
+      "id": "expiry-check",
+      "type": "explain",
+      "named": false,
+      "question": "How are expired signatures detected?",
+      "gold": [
+        "src/itsdangerous/timed.py:137-153"
+      ],
+      "intent": "code",
+      "cited_gold": true,
+      "found_gold": true,
+      "n_citations": 7,
+      "n_valid": 7,
+      "n_grounded": 7,
+      "citations": [
+        {
+          "cited": "src/itsdangerous/timed.py:45-51",
+          "resolved": "src/itsdangerous/timed.py:45-51",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/timed.py:72-147",
+          "resolved": "src/itsdangerous/timed.py:72-147",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/timed.py:108-113",
+          "resolved": "src/itsdangerous/timed.py:108-113",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/timed.py:138-139",
+          "resolved": "src/itsdangerous/timed.py:138-139",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/timed.py:141-146",
+          "resolved": "src/itsdangerous/timed.py:141-146",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/timed.py:148-153",
+          "resolved": "src/itsdangerous/timed.py:148-153",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/exc.py:60-63",
+          "resolved": "src/itsdangerous/exc.py:60-63",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        }
+      ],
+      "hops": 1,
+      "seen": [
+        [
+          "src/itsdangerous/exc.py",
+          60,
+          63
+        ],
+        [
+          "docs/timed.rst",
+          1,
+          29
+        ],
+        [
+          "docs/exceptions.rst",
+          1,
+          23
+        ],
+        [
+          "src/itsdangerous/timed.py",
+          22,
+          167
+        ],
+        [
+          "src/itsdangerous/timed.py",
+          170,
+          228
+        ]
+      ],
+      "tool_calls": [
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "SignatureExpired"
+          }
+        }
+      ],
+      "latency_s": 9.2,
+      "input_tokens": 9375,
+      "output_tokens": 457,
+      "answer": "Expired signatures are detected using `TimestampSigner` (and its serializer counterpart, `TimedSerializer`) in `itsdangerous/timed.py`. \n\nHere is how the detection process works:\n\n1. **Embedding Timestamps**: When a value is signed using `TimestampSigner.sign()`, the current timestamp (obtained via `self.get_timestamp()`, which defaults to `int(time.time())`) is base64-encoded and appended to the payload along with the regular cryptographic signature (`src/itsdangerous/timed.py:45-51`).\n2. **Unsigning and Age Calculation**: When `TimestampSigner.unsign()` is called with a `max_age` argument (`src/itsdangerous/timed.py:72-147`):\n   - The signer first strips and verifies the cryptographic signature (supporting fallback/alternative signers if needed).\n   - It extracts and decodes the embedded timestamp (`ts_int`) from the signed value (`src/itsdangerous/timed.py:108-113`).\n   - It calculates the age of the signature by subtracting the embedded timestamp from the current timestamp (`src/itsdangerous/timed.py:138-139`):\n     $$\\text{age} = \\text{self.get\\_timestamp()} - \\text{ts\\_int}$$\n3. **Raising `SignatureExpired`**: \n   - If `age > max_age`, the signature is considered too old, and a `SignatureExpired` exception is raised (`src/itsdangerous/timed.py:141-146`).\n   - If `age < 0`, it indicates that the signature's timestamp is in the future (due to clock skew between systems), which also raises a `SignatureExpired` exception (`src/itsdangerous/timed.py:148-153`).\n\n`SignatureExpired` is a subclass of `BadTimeSignature`, which inherits from `BadSignature` (`src/itsdangerous/exc.py:60-63`)."
+    },
+    {
+      "id": "serializer-dumps",
+      "type": "explain",
+      "named": true,
+      "question": "How does the Serializer turn objects into signed strings?",
+      "gold": [
+        "src/itsdangerous/serializer.py:309-320",
+        "src/itsdangerous/serializer.py:271-276"
+      ],
+      "intent": "code",
+      "cited_gold": true,
+      "found_gold": true,
+      "n_citations": 14,
+      "n_valid": 14,
+      "n_grounded": 14,
+      "citations": [
+        {
+          "cited": "src/itsdangerous/serializer.py:95-95",
+          "resolved": "src/itsdangerous/serializer.py:95-95",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/_json.py:7-18",
+          "resolved": "src/itsdangerous/_json.py:7-18",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/serializer.py:271-276",
+          "resolved": "src/itsdangerous/serializer.py:271-276",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/serializer.py:278-285",
+          "resolved": "src/itsdangerous/serializer.py:278-285",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/serializer.py:54-55",
+          "resolved": "src/itsdangerous/serializer.py:54-55",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/serializer.py:285-285",
+          "resolved": "src/itsdangerous/serializer.py:285-285",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/serializer.py:56-57",
+          "resolved": "src/itsdangerous/serializer.py:56-57",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/serializer.py:282-285",
+          "resolved": "src/itsdangerous/serializer.py:282-285",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/serializer.py:63-67",
+          "resolved": "src/itsdangerous/serializer.py:63-67",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:222-225",
+          "resolved": "src/itsdangerous/signer.py:222-225",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "docs/signer.rst:13-14",
+          "resolved": "docs/signer.rst:13-14",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/serializer.py:309-320",
+          "resolved": "src/itsdangerous/serializer.py:309-320",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/serializer.py:317-318",
+          "resolved": "src/itsdangerous/serializer.py:317-318",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/serializer.py:320-320",
+          "resolved": "src/itsdangerous/serializer.py:320-320",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        }
+      ],
+      "hops": 3,
+      "seen": [
+        [
+          "src/itsdangerous/url_safe.py",
+          72,
+          76
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          322,
+          326
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          309,
+          320
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          40,
+          107
+        ],
+        [
+          "tests/test_itsdangerous/test_serializer.py",
+          35,
+          183
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          271,
+          276
+        ],
+        [
+          "src/itsdangerous/_json.py",
+          7,
+          18
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          309,
+          320
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          322,
+          326
+        ],
+        [
+          "tests/test_itsdangerous/test_serializer.py",
+          35,
+          183
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          40,
+          107
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          222,
+          225
+        ],
+        [
+          "docs/signer.rst",
+          1,
+          50
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          278,
+          285
+        ],
+        [
+          "tests/test_itsdangerous/test_signer.py",
+          18,
+          102
+        ]
+      ],
+      "tool_calls": [
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "class Serializer dumps"
+          }
+        },
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "def dump_payload"
+          }
+        },
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "class Signer sign"
+          }
+        }
+      ],
+      "latency_s": 25.33,
+      "input_tokens": 28207,
+      "output_tokens": 887,
+      "answer": "In **`itsdangerous`**, a `Serializer` turns arbitrary Python objects (such as dictionaries, lists, strings, numbers, etc.) into signed strings or bytes through a two-step process: **Serialization** and **Signing**.\n\nHere is how the process works step-by-step, referencing the codebase:\n\n---\n\n### 1. Payload Serialization (`dump_payload`)\nBefore a Python object can be signed, it must be converted into a serialized byte string (or text string). \n\n* **Default Serializer**: By default, `Serializer` uses `itsdangerous._json` (a compact wrapper around Python's standard `json` module) (`src/itsdangerous/serializer.py:95`, `src/itsdangerous/_json.py:7-18`).\n* **Conversion**: `dump_payload(obj)` calls `self.serializer.dumps(obj, **self.serializer_kwargs)` (`src/itsdangerous/serializer.py:271-276`).\n* **Normalization**: The resulting serialized output is converted to `bytes` using `want_bytes(...)` if it isn't already (`src/itsdangerous/serializer.py:271-276`, `src/itsdangerous/encoding.py`). \n  *(Note: Other serializers like `pickle` or custom serializers can also be plugged in via the `serializer` parameter).*\n\n---\n\n### 2. Signer Creation (`make_signer`)\nOnce the object is serialized into a payload (as `bytes`), the `Serializer` creates an underlying cryptographic `Signer` instance (`src/itsdangerous/serializer.py:278-285`):\n* It looks up the configured `secret_keys` (supporting key rotation if a list of keys is provided) (`src/itsdangerous/serializer.py:54-55, 285`).\n* It applies a `salt` to distinguish signatures across different application contexts (`src/itsdangerous/serializer.py:56-57, 282-285`).\n* It instantiates the `Signer` (or a subclass like `TimestampSigner` for timed serializers) using any `signer_kwargs` (`src/itsdangerous/serializer.py:63-67, 285`).\n\n---\n\n### 3. Signing the Payload (`Signer.sign`)\nThe `Signer` takes the serialized payload bytes and generates a cryptographic signature (`src/itsdangerous/signer.py:222-225`):\n* **Signature Generation**: It computes an HMAC (or other configured algorithm) over the payload using the derived secret key and salt (`src/itsdangerous/signer.py`).\n* **Concatenation**: It appends the signature to the payload, separated by a dot (`.`), in the format:  \n  $$\\text{payload} + \\text{separator} + \\text{signature}$$\n  *(For example: `b'{\"id\":42}.wh6tMHxLgJqB6oY1uT73iMlyrOA'`)* (`src/itsdangerous/signer.py:222-225`, `docs/signer.rst:13-14`)\n\n---\n\n### 4. Final Formatting (`Serializer.dumps`)\nFinally, `Serializer.dumps()` takes the combined signed bytes from the signer (`src/itsdangerous/serializer.py:309-320`):\n* If the serializer is configured as a text serializer (e.g., `URLSafeSerializer`), it decodes the signed bytes back into a Unicode `str` (`utf-8`) (`src/itsdangerous/serializer.py:317-318`).\n* Otherwise, it returns raw `bytes` (`src/itsdangerous/serializer.py:320`)."
+    },
+    {
+      "id": "urlsafe-compact-json",
+      "type": "cross-file",
+      "named": true,
+      "question": "What default serializer does URLSafeSerializer use, and how does it keep the JSON compact?",
+      "gold": [
+        "src/itsdangerous/url_safe.py:21-21",
+        "src/itsdangerous/_json.py:14-18"
+      ],
+      "intent": "code",
+      "cited_gold": true,
+      "found_gold": true,
+      "n_citations": 6,
+      "n_valid": 6,
+      "n_grounded": 6,
+      "citations": [
+        {
+          "cited": "src/itsdangerous/url_safe.py:21-21",
+          "resolved": "src/itsdangerous/url_safe.py:21-21",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/_json.py:15-17",
+          "resolved": "src/itsdangerous/_json.py:15-17",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/_json.py:16-16",
+          "resolved": "src/itsdangerous/_json.py:16-16",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/url_safe.py:58-58",
+          "resolved": "src/itsdangerous/url_safe.py:58-58",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/url_safe.py:60-62",
+          "resolved": "src/itsdangerous/url_safe.py:60-62",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/url_safe.py:66-67",
+          "resolved": "src/itsdangerous/url_safe.py:66-67",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        }
+      ],
+      "hops": 3,
+      "seen": [
+        [
+          "src/itsdangerous/url_safe.py",
+          72,
+          76
+        ],
+        [
+          "docs/url_safe.rst",
+          1,
+          22
+        ],
+        [
+          "tests/test_itsdangerous/test_url_safe.py",
+          11,
+          18
+        ],
+        [
+          "src/itsdangerous/url_safe.py",
+          79,
+          83
+        ],
+        [
+          "README.md",
+          1,
+          51
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          40,
+          107
+        ],
+        [
+          "src/itsdangerous/url_safe.py",
+          72,
+          76
+        ],
+        [
+          "tests/test_itsdangerous/test_url_safe.py",
+          21,
+          24
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          243,
+          269
+        ],
+        [
+          "tests/test_itsdangerous/test_url_safe.py",
+          11,
+          18
+        ],
+        [
+          "src/itsdangerous/_json.py",
+          7,
+          18
+        ],
+        [
+          "src/itsdangerous/url_safe.py",
+          15,
+          69
+        ],
+        [
+          ".devcontainer/devcontainer.json",
+          1,
+          18
+        ],
+        [
+          ".github/workflows/lock.yaml",
+          1,
+          25
+        ],
+        [
+          ".editorconfig",
+          1,
+          14
+        ]
+      ],
+      "tool_calls": [
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "URLSafeSerializer"
+          }
+        },
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "class Serializer"
+          }
+        },
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "_CompactJSON"
+          }
+        }
+      ],
+      "latency_s": 17.17,
+      "input_tokens": 20124,
+      "output_tokens": 384,
+      "answer": "`URLSafeSerializer` uses **`_CompactJSON`** as its default serializer (defined as `default_serializer` on `URLSafeSerializerMixin`) (`src/itsdangerous/url_safe.py:21`). \n\n### How it keeps the JSON compact:\n\n1. **Stripping Whitespace:**\n   `_CompactJSON` wraps Python's standard `json` module and sets explicit JSON separators (`separators=(\",\", \":\")`), removing all unnecessary spaces and indentation around commas and colons (`src/itsdangerous/_json.py:15-17`).\n\n2. **Avoiding ASCII Escaping:**\n   It configures `ensure_ascii=False` by default (`src/itsdangerous/_json.py:16`), which prevents Unicode characters from being escaped into bulky ASCII escape sequences (e.g., keeping UTF-8 characters as-is rather than `\\uXXXX`).\n\n3. **Optional Zlib Compression:**\n   In addition to compact JSON formatting, `URLSafeSerializerMixin` (mixed into `URLSafeSerializer`) attempts to `zlib` compress the serialized payload (`src/itsdangerous/url_safe.py:58`). If the compressed output is smaller than the uncompressed JSON (minus a 1-byte overhead for the compression marker), it uses the compressed bytes instead (`src/itsdangerous/url_safe.py:60-62`) and prepends a `.` character to signal that it is compressed (`src/itsdangerous/url_safe.py:66-67`)."
+    },
+    {
+      "id": "base64-padding",
+      "type": "explain",
+      "named": true,
+      "question": "How do base64_encode and base64_decode handle the '=' padding?",
+      "gold": [
+        "src/itsdangerous/encoding.py:20-25",
+        "src/itsdangerous/encoding.py:28-38"
+      ],
+      "intent": "code",
+      "cited_gold": true,
+      "found_gold": true,
+      "n_citations": 2,
+      "n_valid": 2,
+      "n_grounded": 2,
+      "citations": [
+        {
+          "cited": "src/itsdangerous/encoding.py:20-25",
+          "resolved": "src/itsdangerous/encoding.py:20-25",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/encoding.py:28-38",
+          "resolved": "src/itsdangerous/encoding.py:28-38",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        }
+      ],
+      "hops": 1,
+      "seen": [
+        [
+          "src/itsdangerous/encoding.py",
+          28,
+          38
+        ],
+        [
+          "docs/encoding.rst",
+          1,
+          9
+        ],
+        [
+          "tests/test_itsdangerous/test_encoding.py",
+          18,
+          22
+        ],
+        [
+          "src/itsdangerous/encoding.py",
+          20,
+          25
+        ],
+        [
+          "tests/test_itsdangerous/test_encoding.py",
+          25,
+          27
+        ]
+      ],
+      "tool_calls": [
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "base64_encode base64_decode"
+          }
+        }
+      ],
+      "latency_s": 17.46,
+      "input_tokens": 6680,
+      "output_tokens": 394,
+      "answer": "Based on `src/itsdangerous/encoding.py`, `base64_encode` and `base64_decode` handle `=` padding as follows:\n\n1. **`base64_encode` strips `=` padding:**\n   When encoding, `itsdangerous` uses Python's standard URL-safe base64 encoding (`base64.urlsafe_b64encode`) and then strips any trailing `=` padding characters using `.rstrip(b\"=\")`. This keeps URLs clean and compact since padding is unnecessary for decoding when length is known or handled.\n   ```python\n   string = want_bytes(string)\n   return base64.urlsafe_b64encode(string).rstrip(b\"=\")\n   ```\n   *(See `src/itsdangerous/encoding.py:20-25`)*\n\n2. **`base64_decode` adds `=` padding back:**\n   When decoding, `itsdangerous` calculates how many padding characters are missing to make the length a multiple of 4 (`-len(string) % 4`), appends the required number of `=` characters to the input, and then passes it to `base64.urlsafe_b64decode`.\n   ```python\n   string = want_bytes(string, encoding=\"ascii\", errors=\"ignore\")\n   string += b\"=\" * (-len(string) % 4)\n\n   try:\n       return base64.urlsafe_b64decode(string)\n   except (TypeError, ValueError) as e:\n       raise BadData(\"Invalid base64-encoded data\") from e\n   ```\n   *(See `src/itsdangerous/encoding.py:28-38`)*"
+    },
+    {
+      "id": "payload-compression",
+      "type": "explain",
+      "named": false,
+      "question": "How is the payload compressed in URL-safe serializers, and how does the loader know to decompress it?",
+      "gold": [
+        "src/itsdangerous/url_safe.py:55-69",
+        "src/itsdangerous/url_safe.py:23-53"
+      ],
+      "intent": "code",
+      "cited_gold": true,
+      "found_gold": true,
+      "n_citations": 6,
+      "n_valid": 6,
+      "n_grounded": 6,
+      "citations": [
+        {
+          "cited": "src/itsdangerous/url_safe.py:55-63",
+          "resolved": "src/itsdangerous/url_safe.py:55-63",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/url_safe.py:64-69",
+          "resolved": "src/itsdangerous/url_safe.py:64-69",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/url_safe.py:23-53",
+          "resolved": "src/itsdangerous/url_safe.py:23-53",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/url_safe.py:32-34",
+          "resolved": "src/itsdangerous/url_safe.py:32-34",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/url_safe.py:36-42",
+          "resolved": "src/itsdangerous/url_safe.py:36-42",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/url_safe.py:44-53",
+          "resolved": "src/itsdangerous/url_safe.py:44-53",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        }
+      ],
+      "hops": 1,
+      "seen": [
+        [
+          "src/itsdangerous/url_safe.py",
+          15,
+          69
+        ],
+        [
+          "README.md",
+          1,
+          51
+        ],
+        [
+          "src/itsdangerous/_json.py",
+          7,
+          18
+        ],
+        [
+          "tests/test_itsdangerous/test_serializer.py",
+          28,
+          32
+        ],
+        [
+          "tests/test_itsdangerous/test_serializer.py",
+          25,
+          25
+        ]
+      ],
+      "tool_calls": [
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "compress"
+          }
+        }
+      ],
+      "latency_s": 7.78,
+      "input_tokens": 7640,
+      "output_tokens": 544,
+      "answer": "Based on `src/itsdangerous/url_safe.py` (`URLSafeSerializerMixin`), here is how payloads are compressed in URL-safe serializers and how the loader knows to decompress them:\n\n### 1. How the Payload is Compressed (`dump_payload`)\nWhen dumping an object in a URL-safe serializer:\n1. **Serialization:** The object is first serialized into JSON bytes (`json = super().dump_payload(obj)`).\n2. **Compression Attempt:** It attempts to compress the serialized JSON bytes using `zlib` (`compressed = zlib.compress(json)`).\n3. **Length Check:** Compression is only kept if it actually reduces the size\u2014specifically, if `len(compressed)` is strictly less than `len(json) - 1`. This condition prevents overhead when compressing small payloads where zlib headers/metadata would otherwise make the payload larger (`src/itsdangerous/url_safe.py:55-63`).\n4. **Base64 Encoding:** The bytes (either compressed or uncompressed) are base64-encoded (`base64_encode(json)`).\n5. **Compression Marker:** If compression was used and kept, a dot (`.`) character is prepended to the final base64-encoded bytes as a marker (`src/itsdangerous/url_safe.py:64-69`).\n\n---\n\n### 2. How the Loader Knows to Decompress (`load_payload`)\nWhen loading a payload (`src/itsdangerous/url_safe.py:23-53`):\n1. **Inspection for Marker:** The loader checks whether the raw base64-decoded/raw payload starts with a dot (`b\".\"`) (`src/itsdangerous/url_safe.py:32-34`).\n2. **Flag & Strip:** If it starts with `b\".\"`, it sets a `decompress = True` flag and strips the leading dot off the payload bytes (`src/itsdangerous/url_safe.py:32-34`).\n3. **Base64 Decoding:** The payload is base64-decoded (`src/itsdangerous/url_safe.py:36-42`).\n4. **Conditional Decompression:** If `decompress` is `True`, it passes the decoded bytes through `zlib.decompress(...)` before passing them on to the standard JSON deserializer (`src/itsdangerous/url_safe.py:44-53`)."
+    },
+    {
+      "id": "bad-payload-error",
+      "type": "cross-file",
+      "named": false,
+      "question": "What error is raised when a correctly signed payload can't be unserialized, and what does it keep about the cause?",
+      "gold": [
+        "src/itsdangerous/serializer.py:243-269",
+        "src/itsdangerous/exc.py:92-106"
+      ],
+      "intent": "code",
+      "cited_gold": true,
+      "found_gold": true,
+      "n_citations": 4,
+      "n_valid": 4,
+      "n_grounded": 4,
+      "citations": [
+        {
+          "cited": "src/itsdangerous/exc.py:92-106",
+          "resolved": "src/itsdangerous/exc.py:92-106",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/serializer.py:265-268",
+          "resolved": "src/itsdangerous/serializer.py:265-268",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/exc.py:106-106",
+          "resolved": "src/itsdangerous/exc.py:106-106",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/serializer.py:264-268",
+          "resolved": "src/itsdangerous/serializer.py:264-268",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        }
+      ],
+      "hops": 1,
+      "seen": [
+        [
+          "docs/exceptions.rst",
+          1,
+          23
+        ],
+        [
+          "src/itsdangerous/exc.py",
+          92,
+          106
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          243,
+          269
+        ],
+        [
+          "src/itsdangerous/exc.py",
+          7,
+          19
+        ],
+        [
+          "tests/test_itsdangerous/test_serializer.py",
+          1,
+          20
+        ]
+      ],
+      "tool_calls": [
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "BadPayload"
+          }
+        }
+      ],
+      "latency_s": 7.93,
+      "input_tokens": 7265,
+      "output_tokens": 150,
+      "answer": "When a correctly signed payload cannot be unserialized (or is otherwise invalid during loading), `itsdangerous` raises **`BadPayload`** (defined in `src/itsdangerous/exc.py:92-106`) (`src/itsdangerous/serializer.py:265-268`).\n\nIt keeps track of the underlying cause via its **`original_error`** attribute (`src/itsdangerous/exc.py:106`), which stores the original exception (`Exception | None`) that occurred during deserialization (`src/itsdangerous/serializer.py:264-268`)."
+    },
+    {
+      "id": "badtime-vs-expired",
+      "type": "explain",
+      "named": true,
+      "question": "How does BadTimeSignature differ from SignatureExpired?",
+      "gold": [
+        "src/itsdangerous/exc.py:36-57",
+        "src/itsdangerous/exc.py:60-63"
+      ],
+      "intent": "code",
+      "cited_gold": true,
+      "found_gold": true,
+      "n_citations": 10,
+      "n_valid": 10,
+      "n_grounded": 10,
+      "citations": [
+        {
+          "cited": "src/itsdangerous/exc.py:60-62",
+          "resolved": "src/itsdangerous/exc.py:60-62",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/timed.py:141-153",
+          "resolved": "src/itsdangerous/timed.py:141-153",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/exc.py:36-39",
+          "resolved": "src/itsdangerous/exc.py:36-39",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/timed.py:106-106",
+          "resolved": "src/itsdangerous/timed.py:106-106",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/timed.py:126-126",
+          "resolved": "src/itsdangerous/timed.py:126-126",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/timed.py:135-135",
+          "resolved": "src/itsdangerous/timed.py:135-135",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/timed.py:130-130",
+          "resolved": "src/itsdangerous/timed.py:130-130",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/exc.py:41-57",
+          "resolved": "src/itsdangerous/exc.py:41-57",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "tests/test_itsdangerous/test_timed.py:57-57",
+          "resolved": "tests/test_itsdangerous/test_timed.py:57-57",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "tests/test_itsdangerous/test_timed.py:67-67",
+          "resolved": "tests/test_itsdangerous/test_timed.py:67-67",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        }
+      ],
+      "hops": 1,
+      "seen": [
+        [
+          "src/itsdangerous/exc.py",
+          60,
+          63
+        ],
+        [
+          "src/itsdangerous/exc.py",
+          36,
+          57
+        ],
+        [
+          "docs/exceptions.rst",
+          1,
+          23
+        ],
+        [
+          "src/itsdangerous/timed.py",
+          22,
+          167
+        ],
+        [
+          "tests/test_itsdangerous/test_timed.py",
+          29,
+          93
+        ]
+      ],
+      "tool_calls": [
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "BadTimeSignature SignatureExpired"
+          }
+        }
+      ],
+      "latency_s": 11.14,
+      "input_tokens": 9462,
+      "output_tokens": 456,
+      "answer": "In `itsdangerous`, **`BadTimeSignature`** and **`SignatureExpired`** are both exceptions related to time-based signing (using `TimestampSigner` or `TimedSerializer`), but they represent different failure conditions:\n\n1. **`SignatureExpired` is a specific subclass of `BadTimeSignature`** (`src/itsdangerous/exc.py:60-62`).\n2. **When they are raised:**\n   * **`SignatureExpired`** is raised specifically when a signature's timestamp is **older than the specified `max_age`** (or is from the future, where `age < 0`) (`src/itsdangerous/timed.py:141-153`). The cryptographic signature itself is completely valid, but the data is considered too old to accept.\n   * **`BadTimeSignature`** is the general base exception for any time-based signature error (`src/itsdangerous/exc.py:36-39`). It is raised when there is something structurally wrong with the timestamp or the time-related portion of the signature, such as:\n     * The timestamp is completely missing (`src/itsdangerous/timed.py:106`).\n     * The timestamp is malformed/corrupted (`src/itsdangerous/timed.py:126, 135`).\n     * The signature itself is invalid *and* a timestamp is present (`src/itsdangerous/timed.py:130`).\n\n3. **Attributes:**\n   Both exceptions inherit from `BadSignature` and share the `date_signed` (timezone-aware `datetime` in UTC) and `payload` attributes (`src/itsdangerous/exc.py:41-57`, `src/itsdangerous/exc.py:60-62`), though `date_signed` may be `None` in `BadTimeSignature` if the timestamp could not be parsed or was missing entirely (`tests/test_itsdangerous/test_timed.py:57, 67`)."
+    },
+    {
+      "id": "key-rotation",
+      "type": "explain",
+      "named": false,
+      "question": "How are multiple secret keys supported for key rotation?",
+      "gold": [
+        "src/itsdangerous/signer.py:227-242",
+        "src/itsdangerous/signer.py:67-73"
+      ],
+      "intent": "code",
+      "cited_gold": true,
+      "found_gold": true,
+      "n_citations": 6,
+      "n_valid": 6,
+      "n_grounded": 6,
+      "citations": [
+        {
+          "cited": "src/itsdangerous/signer.py:85-86",
+          "resolved": "src/itsdangerous/signer.py:85-86",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:102-104",
+          "resolved": "src/itsdangerous/signer.py:102-104",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:138-143",
+          "resolved": "src/itsdangerous/signer.py:138-143",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:176-180",
+          "resolved": "src/itsdangerous/signer.py:176-180",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:227-241",
+          "resolved": "src/itsdangerous/signer.py:227-241",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:236-241",
+          "resolved": "src/itsdangerous/signer.py:236-241",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        }
+      ],
+      "hops": 6,
+      "seen": [
+        [
+          "src/itsdangerous/signer.py",
+          176,
+          180
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          182,
+          213
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          67,
+          73
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          237,
+          241
+        ],
+        [
+          "docs/concepts.rst",
+          1,
+          155
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          287,
+          307
+        ],
+        [
+          "src/itsdangerous/timed.py",
+          170,
+          228
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          328,
+          343
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          244,
+          256
+        ],
+        [
+          "docs/signer.rst",
+          1,
+          50
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          278,
+          285
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          76,
+          128
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          40,
+          107
+        ],
+        [
+          "docs/signer.rst",
+          1,
+          50
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          31,
+          37
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          67,
+          73
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          176,
+          180
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          190,
+          234
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          129,
+          173
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          237,
+          241
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          244,
+          256
+        ],
+        [
+          "tests/test_itsdangerous/test_timed.py",
+          29,
+          93
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          287,
+          307
+        ],
+        [
+          "tests/test_itsdangerous/test_signer.py",
+          18,
+          102
+        ],
+        [
+          "docs/signer.rst",
+          1,
+          50
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          227,
+          242
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          15,
+          28
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          76,
+          173
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          176,
+          180
+        ]
+      ],
+      "tool_calls": [
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "secret_key"
+          }
+        },
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "iter_unsigners"
+          }
+        },
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "class Signer"
+          }
+        },
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "_make_keys_list"
+          }
+        },
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "def unsign"
+          }
+        },
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "verify_signature secret_keys"
+          }
+        }
+      ],
+      "latency_s": 34.67,
+      "input_tokens": 41457,
+      "output_tokens": 122,
+      "answer": "In **itsdangerous**, multiple secret keys are supported for key rotation by passing an iterable or list of keys to the `secret_key` parameter (added in version 2.0) (`src/itsdangerous/signer.py:85-86, 102-104`).\n\n### How It Works:\n\n1. **Storage and Ordering (`self.secret_keys`)**:\n   - When a `Signer` (or any serializer using a signer) is initialized with a list or iterable of keys, `_make_keys_list` stores them in `self.secret_keys` ordered from **oldest to newest** (`src/itsdangerous/signer.py:138-143`).\n\n2. **Signing Uses the Newest Key**:\n   - The `.sign()` method relies on `self.secret_key` (singular property), which returns the **newest (last)** entry in the `self.secret_keys` list (`src/itsdangerous/signer.py:176-180`). This ensures all newly generated signatures use the current, active secret key.\n\n3. **Verification Iterates Through Keys (`verify_signature`)**:\n   - When verifying a signature via `.verify_signature()` (or when unsigning/validating), the signer iterates through `self.secret_keys` in **reverse order** (`src/itsdangerous/signer.py:227-241`). \n   - It checks the signature against each derived key starting from the newest and falling back to older keys until a match is found (`src/itsdangerous/signer.py:236-241`). If none match, it raises a `BadSignature` exception.\n\n### Example Usage:\n```python\nfrom itsdangerous import Signer\n\n# Old key is first, new key is last\nsigner = Signer([\"old-secret-key\", \"new-secret-key\"])\n\n# New signatures are created using \"new-secret-key\"\nsigned = signer.sign(\"my string\")\n\n# Validating or unsigning works for tokens signed with either \"new-secret-key\" or \"old-secret-key\"\ndata = signer.unsign(signed)\n```"
+    },
+    {
+      "id": "default-digest",
+      "type": "lookup",
+      "named": false,
+      "question": "What is the default digest method?",
+      "gold": [
+        "src/itsdangerous/signer.py:120-120",
+        "src/itsdangerous/signer.py:54-54",
+        "src/itsdangerous/signer.py:40-45"
+      ],
+      "intent": "code",
+      "cited_gold": true,
+      "found_gold": true,
+      "n_citations": 2,
+      "n_valid": 2,
+      "n_grounded": 2,
+      "citations": [
+        {
+          "cited": "src/itsdangerous/signer.py:54-54",
+          "resolved": "src/itsdangerous/signer.py:54-54",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:120-120",
+          "resolved": "src/itsdangerous/signer.py:120-120",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        }
+      ],
+      "hops": 1,
+      "seen": [
+        [
+          "src/itsdangerous/signer.py",
+          48,
+          64
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          76,
+          173
+        ],
+        [
+          "tests/test_itsdangerous/test_serializer.py",
+          186,
+          196
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          182,
+          213
+        ]
+      ],
+      "tool_calls": [
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "digest_method"
+          }
+        }
+      ],
+      "latency_s": 13.21,
+      "input_tokens": 8612,
+      "output_tokens": 86,
+      "answer": "The default digest method is **SHA1** (`hashlib.sha1`, implemented lazily via `_lazy_sha1`), as defined in `Signer` and `HMACAlgorithm` (`src/itsdangerous/signer.py:54`, `src/itsdangerous/signer.py:120`)."
+    },
+    {
+      "id": "separator-validation",
+      "type": "explain",
+      "named": false,
+      "question": "How does the separator character get validated?",
+      "gold": [
+        "src/itsdangerous/signer.py:144-151"
+      ],
+      "intent": "code",
+      "cited_gold": true,
+      "found_gold": true,
+      "n_citations": 4,
+      "n_valid": 4,
+      "n_grounded": 4,
+      "citations": [
+        {
+          "cited": "src/itsdangerous/signer.py:129-151",
+          "resolved": "src/itsdangerous/signer.py:129-151",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:144-144",
+          "resolved": "src/itsdangerous/signer.py:144-144",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:146-146",
+          "resolved": "src/itsdangerous/signer.py:146-146",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/encoding.py:42-42",
+          "resolved": "src/itsdangerous/encoding.py:42-42",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        }
+      ],
+      "hops": 2,
+      "seen": [
+        [
+          "src/itsdangerous/_json.py",
+          7,
+          18
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          287,
+          307
+        ],
+        [
+          "tests/test_itsdangerous/test_signer.py",
+          18,
+          102
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          129,
+          173
+        ],
+        [
+          "tests/test_itsdangerous/test_serializer.py",
+          28,
+          32
+        ],
+        [
+          "src/itsdangerous/encoding.py",
+          28,
+          48
+        ],
+        [
+          "src/itsdangerous/url_safe.py",
+          72,
+          76
+        ],
+        [
+          "src/itsdangerous/encoding.py",
+          20,
+          25
+        ],
+        [
+          "tests/test_itsdangerous/test_encoding.py",
+          18,
+          22
+        ]
+      ],
+      "tool_calls": [
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "separator"
+          }
+        },
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "_base64_alphabet"
+          }
+        }
+      ],
+      "latency_s": 15.45,
+      "input_tokens": 14474,
+      "output_tokens": 310,
+      "answer": "The separator character (passed as `sep`) gets validated during the initialization of the `Signer` class (`src/itsdangerous/signer.py:129-151`). \n\nHere is how it is validated:\n\n1. **Conversion to Bytes**: The provided separator is converted to bytes using `want_bytes(sep)` (`src/itsdangerous/signer.py:144`).\n2. **Alphabet Conflict Check**: It checks whether any bytes of the separator are present in `_base64_alphabet` (`src/itsdangerous/signer.py:146`):\n   ```python\n   if self.sep in _base64_alphabet:\n       raise ValueError(\n           \"The given separator cannot be used because it may be\"\n           \" contained in the signature itself. ASCII letters,\"\n           \" digits, and '-_='' must not be used.\"\n       )\n   ```\n   `_base64_alphabet` includes ASCII letters (`string.ascii_letters`), digits (`string.digits`), and the characters `_`, `-`, and `=` (`src/itsdangerous/encoding.py:42`). \n\nIf the separator contains any of these restricted characters, a `ValueError` is raised immediately upon instantiating the signer."
+    },
+    {
+      "id": "loads-unsafe",
+      "type": "explain",
+      "named": true,
+      "question": "How does loads_unsafe work?",
+      "gold": [
+        "src/itsdangerous/serializer.py:367-395",
+        "src/itsdangerous/serializer.py:349-365"
+      ],
+      "intent": "code",
+      "cited_gold": true,
+      "found_gold": true,
+      "n_citations": 11,
+      "n_valid": 11,
+      "n_grounded": 11,
+      "citations": [
+        {
+          "cited": "src/itsdangerous/serializer.py:349-365",
+          "resolved": "src/itsdangerous/serializer.py:349-365",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/serializer.py:381-381",
+          "resolved": "src/itsdangerous/serializer.py:381-381",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/serializer.py:382-383",
+          "resolved": "src/itsdangerous/serializer.py:382-383",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/serializer.py:383-384",
+          "resolved": "src/itsdangerous/serializer.py:383-384",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/serializer.py:389-392",
+          "resolved": "src/itsdangerous/serializer.py:389-392",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/serializer.py:390-393",
+          "resolved": "src/itsdangerous/serializer.py:390-393",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/serializer.py:394-395",
+          "resolved": "src/itsdangerous/serializer.py:394-395",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/serializer.py:356-357",
+          "resolved": "src/itsdangerous/serializer.py:356-357",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/timed.py:222-228",
+          "resolved": "src/itsdangerous/timed.py:222-228",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/serializer.py:352-361",
+          "resolved": "src/itsdangerous/serializer.py:352-361",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/serializer.py:359-361",
+          "resolved": "src/itsdangerous/serializer.py:359-361",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        }
+      ],
+      "hops": 6,
+      "seen": [
+        [
+          "src/itsdangerous/serializer.py",
+          397,
+          404
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          349,
+          365
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          367,
+          395
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          328,
+          343
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          243,
+          269
+        ],
+        [
+          "src/itsdangerous/url_safe.py",
+          79,
+          83
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          349,
+          365
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          397,
+          404
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          367,
+          395
+        ],
+        [
+          "src/itsdangerous/timed.py",
+          170,
+          228
+        ],
+        [
+          "src/itsdangerous/exc.py",
+          22,
+          33
+        ],
+        [
+          "src/itsdangerous/exc.py",
+          36,
+          57
+        ],
+        [
+          "src/itsdangerous/exc.py",
+          66,
+          89
+        ],
+        [
+          "docs/signer.rst",
+          1,
+          50
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          328,
+          343
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          244,
+          256
+        ],
+        [
+          "tests/test_itsdangerous/test_timed.py",
+          29,
+          93
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          287,
+          307
+        ],
+        [
+          "tests/test_itsdangerous/test_signer.py",
+          18,
+          102
+        ],
+        [
+          "docs/signer.rst",
+          1,
+          50
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          345,
+          404
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          349,
+          365
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          367,
+          395
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          397,
+          404
+        ],
+        [
+          "src/itsdangerous/url_safe.py",
+          79,
+          83
+        ],
+        [
+          "src/itsdangerous/timed.py",
+          170,
+          228
+        ]
+      ],
+      "tool_calls": [
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "loads_unsafe"
+          }
+        },
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "TimedSerializer loads_unsafe"
+          }
+        },
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "class BadSignature"
+          }
+        },
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "def unsign"
+          }
+        },
+        {
+          "name": "read_file",
+          "args": {
+            "line_start": 345,
+            "path": "src/itsdangerous/serializer.py",
+            "line_end": 404
+          }
+        },
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "TimedSerializer _loads_unsafe_impl"
+          }
+        }
+      ],
+      "latency_s": 52.91,
+      "input_tokens": 36291,
+      "output_tokens": 141,
+      "answer": "In `itsdangerous`, `loads_unsafe` is a method designed to decode and deserialize a signed payload **without verifying its cryptographic signature** (or even if signature validation fails/expires) (`src/itsdangerous/serializer.py:349-365`). \n\n### How It Works\n\n1. **Attempt Normal Deserialization:**\n   `loads_unsafe` calls `_loads_unsafe_impl`, which first attempts standard deserialization by calling `self.loads(s, ...)` (`src/itsdangerous/serializer.py:381`). If the signature is valid, it returns a tuple of `(True, payload)` (`src/itsdangerous/serializer.py:381`).\n\n2. **Handling `BadSignature`:**\n   If signature verification fails (raising `BadSignature`), the exception object `e` may still contain the extracted payload if the payload could be split from the signature (`src/itsdangerous/serializer.py:382-383`).\n   - If `e.payload` is `None` (meaning the payload couldn't even be separated or parsed from the header/signature structure), it safely returns `(False, None)` (`src/itsdangerous/serializer.py:383-384`).\n   - If `e.payload` is present, it attempts to load/deserialize that extracted payload using `self.load_payload(e.payload)` (`src/itsdangerous/serializer.py:389-392`).\n\n3. **Fallback & Error Safety:**\n   - If `load_payload` succeeds, it returns `(False, deserialized_payload)` (`src/itsdangerous/serializer.py:390-393`).\n   - If `load_payload` raises `BadPayload`, it catches it and returns `(False, None)` (`src/itsdangerous/serializer.py:394-395`).\n   - Ultimately, `loads_unsafe` **never fails/raises an exception**\u2014it always returns a `(signature_valid: bool, payload: Any)` tuple (`src/itsdangerous/serializer.py:356-357`).\n\n### Subclass Customizations (e.g., `TimedSerializer`)\nSubclasses like `TimedSerializer` override `loads_unsafe` to pass down subclass-specific parameters (such as `max_age`) into `_loads_unsafe_impl` via `load_kwargs` (`src/itsdangerous/timed.py:222-228`).\n\n### Security Warning\nAs noted in the documentation string, `loads_unsafe` is potentially very dangerous depending on the serializer module used (for instance, it must **never** be used with a `pickle` serializer since unverified data could lead to arbitrary code execution) (`src/itsdangerous/serializer.py:352-361`). It is intended strictly for debugging purposes where you want to inspect payload contents even if the signature is invalid or expired (`src/itsdangerous/serializer.py:359-361`)."
+    },
+    {
+      "id": "timestamp-packing",
+      "type": "cross-file",
+      "named": true,
+      "question": "How does TimestampSigner pack the signing time into the token as bytes?",
+      "gold": [
+        "src/itsdangerous/timed.py:45-51",
+        "src/itsdangerous/encoding.py:49-50"
+      ],
+      "intent": "code",
+      "cited_gold": true,
+      "found_gold": true,
+      "n_citations": 4,
+      "n_valid": 4,
+      "n_grounded": 4,
+      "citations": [
+        {
+          "cited": "src/itsdangerous/timed.py:29-33",
+          "resolved": "src/itsdangerous/timed.py:29-33",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/encoding.py:44-50",
+          "resolved": "src/itsdangerous/encoding.py:44-50",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/timed.py:48-48",
+          "resolved": "src/itsdangerous/timed.py:48-48",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/timed.py:45-51",
+          "resolved": "src/itsdangerous/timed.py:45-51",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        }
+      ],
+      "hops": 2,
+      "seen": [
+        [
+          "docs/timed.rst",
+          1,
+          29
+        ],
+        [
+          "src/itsdangerous/timed.py",
+          22,
+          167
+        ],
+        [
+          "src/itsdangerous/timed.py",
+          170,
+          228
+        ],
+        [
+          "tests/test_itsdangerous/test_timed.py",
+          29,
+          93
+        ],
+        [
+          "src/itsdangerous/encoding.py",
+          39,
+          50
+        ],
+        [
+          "src/itsdangerous/encoding.py",
+          53,
+          54
+        ],
+        [
+          "tests/test_itsdangerous/test_encoding.py",
+          33,
+          37
+        ],
+        [
+          "tests/test_itsdangerous/test_encoding.py",
+          12,
+          14
+        ]
+      ],
+      "tool_calls": [
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "TimestampSigner"
+          }
+        },
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "int_to_bytes"
+          }
+        }
+      ],
+      "latency_s": 12.19,
+      "input_tokens": 17564,
+      "output_tokens": 431,
+      "answer": "In `itsdangerous`, `TimestampSigner` packs the signing timestamp into the token using a specific serialization and encoding pipeline. \n\nAs defined in `src/itsdangerous/timed.py` (`TimestampSigner.sign`) and `src/itsdangerous/encoding.py`, the process is as follows:\n\n1. **Integer Timestamp Acquisition**:\n   - `self.get_timestamp()` retrieves the current time as a Unix epoch integer (`int`). (`src/itsdangerous/timed.py:29-33`)\n\n2. **Conversion to Big-Endian Bytes (`int_to_bytes`)**:\n   - The integer is packed into an 8-byte big-endian unsigned integer (`>Q`) using `struct.Struct(\">Q\").pack`.\n   - Leading zero bytes (`\\x00`) are stripped (`.lstrip(b\"\\x00\")`) to keep the representation compact, meaning smaller timestamps use fewer bytes. (`src/itsdangerous/encoding.py:44-50`)\n\n3. **URL-Safe Base64 Encoding (`base64_encode`)**:\n   - The stripped byte string is encoded using URL-safe Base64 (`base64_encode`), which replaces characters like `+` and `/` with `-` and `_` and strips padding `=` characters. (`src/itsdangerous/timed.py:48`, `src/itsdangerous/encoding.py`)\n\n4. **Appending to the Value**:\n   - The resulting encoded timestamp bytes are appended to the payload value separated by the configured separator (by default `b\".\"`), and finally signed:\n     ```python\n     value = value + sep + timestamp\n     return value + sep + self.get_signature(value)\n     ```\n     (`src/itsdangerous/timed.py:45-51`)"
+    },
+    {
+      "id": "default-json-module",
+      "type": "lookup",
+      "named": false,
+      "question": "Which module is used to serialize data when no serializer is passed in?",
+      "gold": [
+        "src/itsdangerous/serializer.py:92-95",
+        "src/itsdangerous/serializer.py:216-217"
+      ],
+      "intent": "code",
+      "cited_gold": true,
+      "found_gold": true,
+      "n_citations": 3,
+      "n_valid": 3,
+      "n_grounded": 3,
+      "citations": [
+        {
+          "cited": "src/itsdangerous/serializer.py:95-95",
+          "resolved": "src/itsdangerous/serializer.py:95-95",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/url_safe.py:21-21",
+          "resolved": "src/itsdangerous/url_safe.py:21-21",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        },
+        {
+          "cited": "src/itsdangerous/_json.py:7-18",
+          "resolved": "src/itsdangerous/_json.py:7-18",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        }
+      ],
+      "hops": 1,
+      "seen": [
+        [
+          "src/itsdangerous/url_safe.py",
+          15,
+          69
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          40,
+          107
+        ],
+        [
+          "src/itsdangerous/_json.py",
+          7,
+          18
+        ],
+        [
+          "docs/serializer.rst",
+          1,
+          113
+        ],
+        [
+          "CHANGES.rst",
+          1,
+          185
+        ]
+      ],
+      "tool_calls": [
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "serializer default json compact"
+          }
+        }
+      ],
+      "latency_s": 10.89,
+      "input_tokens": 10169,
+      "output_tokens": 139,
+      "answer": "When no serializer is passed into the base `Serializer` class (`src/itsdangerous/serializer.py:95`), it defaults to Python's standard library `json` module (`json`). \n\nFor URL-safe serializers (`URLSafeSerializer` and `URLSafeTimedSerializer`), the default serializer is `_CompactJSON` (`src/itsdangerous/url_safe.py:21`), which is an internal wrapper around the standard `json` module designed to strip unnecessary whitespace and ensure compact output (`src/itsdangerous/_json.py:7-18`)."
+    },
+    {
+      "id": "salt-none",
+      "type": "cross-file",
+      "named": false,
+      "question": "If a serializer is created with salt=None, which salt actually ends up in the signing key?",
+      "gold": [
+        "src/itsdangerous/serializer.py:278-285",
+        "src/itsdangerous/signer.py:153-156"
+      ],
+      "intent": "code",
+      "cited_gold": false,
+      "found_gold": true,
+      "n_citations": 1,
+      "n_valid": 1,
+      "n_grounded": 1,
+      "citations": [
+        {
+          "cited": "src/itsdangerous/serializer.py:210-214",
+          "resolved": "src/itsdangerous/serializer.py:210-214",
+          "valid": true,
+          "grounded": true,
+          "on_gold": false
+        }
+      ],
+      "hops": 6,
+      "seen": [
+        [
+          "src/itsdangerous/serializer.py",
+          278,
+          285
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          287,
+          307
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          397,
+          404
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          345,
+          347
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          309,
+          320
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          40,
+          107
+        ],
+        [
+          "src/itsdangerous/url_safe.py",
+          72,
+          76
+        ],
+        [
+          "tests/test_itsdangerous/test_url_safe.py",
+          21,
+          24
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          243,
+          269
+        ],
+        [
+          "tests/test_itsdangerous/test_url_safe.py",
+          11,
+          18
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          278,
+          285
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          287,
+          307
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          345,
+          347
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          129,
+          173
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          322,
+          326
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          124,
+          136
+        ],
+        [
+          "src/itsdangerous/exc.py",
+          92,
+          106
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          140,
+          153
+        ],
+        [
+          "src/itsdangerous/exc.py",
+          66,
+          89
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          159,
+          171
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          140,
+          200
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          190,
+          230
+        ]
+      ],
+      "tool_calls": [
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "salt"
+          }
+        },
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "class Serializer"
+          }
+        },
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "self.salt"
+          }
+        },
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "class Serializer.__init__"
+          }
+        },
+        {
+          "name": "read_file",
+          "args": {
+            "path": "src/itsdangerous/serializer.py",
+            "line_start": 140,
+            "line_end": 200
+          }
+        },
+        {
+          "name": "read_file",
+          "args": {
+            "line_end": 230,
+            "line_start": 190,
+            "path": "src/itsdangerous/serializer.py"
+          }
+        }
+      ],
+      "latency_s": 33.1,
+      "input_tokens": 31391,
+      "output_tokens": 155,
+      "answer": "Based on the codebase in `src/itsdangerous/serializer.py`, if a serializer is created with `salt=None`, the `salt` attribute on the serializer itself is stored as `None` (see `src/itsdangerous/serializer.py:210-214`):\n\n```python\n        if salt is not None:\n            salt = want_bytes(salt)\n            # if salt is None then the signer's default is used\n\n        self.salt = salt\n```\n\nHowever, when a signer is created via `make_signer` or when unsigners/signers are instantiated, the serializer passes its `self.salt` or falls back. To see how `self.salt` is passed down to the `Signer` when `salt=None`, I would have next checked the `make_signer` and `iter_unsigners` methods in `src/itsdangerous/serializer.py` (around lines 270\u2013310) as well as the `Signer.__init__` implementation in `src/itsdangerous/signer.py` to see what default salt the underlying `Signer` class applies when `None` is provided."
+    },
+    {
+      "id": "none-algorithm",
+      "type": "lookup",
+      "named": true,
+      "question": "What does the NoneAlgorithm do?",
+      "gold": [
+        "src/itsdangerous/signer.py:31-37"
+      ],
+      "intent": "code",
+      "cited_gold": true,
+      "found_gold": true,
+      "n_citations": 2,
+      "n_valid": 2,
+      "n_grounded": 2,
+      "citations": [
+        {
+          "cited": "src/itsdangerous/signer.py:31-37",
+          "resolved": "src/itsdangerous/signer.py:31-37",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        },
+        {
+          "cited": "src/itsdangerous/signer.py:36-37",
+          "resolved": "src/itsdangerous/signer.py:36-37",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        }
+      ],
+      "hops": 2,
+      "seen": [
+        [
+          "src/itsdangerous/signer.py",
+          31,
+          37
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          48,
+          64
+        ],
+        [
+          "docs/signer.rst",
+          1,
+          50
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          15,
+          28
+        ],
+        [
+          "tests/test_itsdangerous/test_signer.py",
+          18,
+          102
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          31,
+          37
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          48,
+          64
+        ],
+        [
+          "docs/signer.rst",
+          1,
+          50
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          15,
+          28
+        ],
+        [
+          "tests/test_itsdangerous/test_signer.py",
+          18,
+          102
+        ]
+      ],
+      "tool_calls": [
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "NoneAlgorithm"
+          }
+        },
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "NoneAlgorithm"
+          }
+        }
+      ],
+      "latency_s": 15.81,
+      "input_tokens": 15945,
+      "output_tokens": 170,
+      "answer": "The `NoneAlgorithm` class in `itsdangerous` provides a signing algorithm that does not perform any cryptographic signing (`src/itsdangerous/signer.py:31-37`). \n\nSpecifically:\n- **Signature Generation:** Its `get_signature` method returns an empty byte string (`b\"\"`) regardless of the key or value passed to it (`src/itsdangerous/signer.py:36-37`).\n- **Purpose:** It can be used when you want to use the `Signer` interface (such as formatting values with a separator and packaging data) without actually applying cryptographic signing or when cryptographic verification is intentionally disabled."
+    },
+    {
+      "id": "timing-attack",
+      "type": "lookup",
+      "named": false,
+      "question": "Where does the library make sure signature comparison can't be timing-attacked?",
+      "gold": [
+        "src/itsdangerous/signer.py:24-28"
+      ],
+      "intent": "code",
+      "cited_gold": true,
+      "found_gold": true,
+      "n_citations": 1,
+      "n_valid": 1,
+      "n_grounded": 1,
+      "citations": [
+        {
+          "cited": "src/itsdangerous/signer.py:24-28",
+          "resolved": "src/itsdangerous/signer.py:24-28",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        }
+      ],
+      "hops": 2,
+      "seen": [
+        [
+          "src/itsdangerous/signer.py",
+          15,
+          28
+        ],
+        [
+          "src/itsdangerous/exc.py",
+          60,
+          63
+        ],
+        [
+          "tests/test_itsdangerous/test_serializer.py",
+          28,
+          32
+        ],
+        [
+          "src/itsdangerous/exc.py",
+          22,
+          33
+        ],
+        [
+          "src/itsdangerous/exc.py",
+          36,
+          57
+        ],
+        [
+          "src/itsdangerous/signer.py",
+          15,
+          50
+        ]
+      ],
+      "tool_calls": [
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "compare"
+          }
+        },
+        {
+          "name": "read_file",
+          "args": {
+            "line_start": 15,
+            "path": "src/itsdangerous/signer.py",
+            "line_end": 50
+          }
+        }
+      ],
+      "latency_s": 19.14,
+      "input_tokens": 11318,
+      "output_tokens": 182,
+      "answer": "The library uses Python's standard library `hmac.compare_digest` function inside `SigningAlgorithm.verify_signature` to perform constant-time signature comparison, preventing timing attacks (`src/itsdangerous/signer.py:24-28`):\n\n```python\nclass SigningAlgorithm:\n    def verify_signature(self, key: bytes, value: bytes, sig: bytes) -> bool:\n        \"\"\"Verifies the given signature matches the expected\n        signature.\n        \"\"\"\n        return hmac.compare_digest(sig, self.get_signature(key, value))\n```"
+    },
+    {
+      "id": "expired-not-retried",
+      "type": "explain",
+      "named": true,
+      "question": "Why doesn't TimedSerializer.loads try the remaining signers once a signature has expired?",
+      "gold": [
+        "src/itsdangerous/timed.py:185-220"
+      ],
+      "intent": "code",
+      "cited_gold": true,
+      "found_gold": true,
+      "n_citations": 1,
+      "n_valid": 1,
+      "n_grounded": 1,
+      "citations": [
+        {
+          "cited": "src/itsdangerous/timed.py:213-216",
+          "resolved": "src/itsdangerous/timed.py:213-216",
+          "valid": true,
+          "grounded": true,
+          "on_gold": true
+        }
+      ],
+      "hops": 1,
+      "seen": [
+        [
+          "src/itsdangerous/url_safe.py",
+          79,
+          83
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          24,
+          29
+        ],
+        [
+          "tests/test_itsdangerous/test_timed.py",
+          96,
+          115
+        ],
+        [
+          "src/itsdangerous/timed.py",
+          170,
+          228
+        ],
+        [
+          "src/itsdangerous/serializer.py",
+          345,
+          347
+        ]
+      ],
+      "tool_calls": [
+        {
+          "name": "search_codebase",
+          "args": {
+            "query": "TimedSerializer.loads"
+          }
+        }
+      ],
+      "latency_s": 7.5,
+      "input_tokens": 7629,
+      "output_tokens": 359,
+      "answer": "Based on the implementation in `src/itsdangerous/timed.py:213-216`, `TimedSerializer.loads` explicitly catches `SignatureExpired` and re-raises it immediately rather than continuing to check remaining fallback/alternative signers:\n\n```python\nsrc/itsdangerous/timed.py:213-216\n            except SignatureExpired:\n                # The signature was unsigned successfully but was\n                # expired. Do not try the next signer.\n                raise\n```\n\n### Why?\n\nWhen a `SignatureExpired` exception is raised, it means:\n1. The signature **matched** one of the secret keys (the cryptographic signature is valid).\n2. The payload was successfully unpacked and verified.\n3. However, the timestamp embedded inside the signed payload is older than the requested `max_age`.\n\nFallback signers in `itsdangerous` (configured via `secret_key` and `fallback_keys`) are intended to support **key rotation**\u2014allowing the application to verify payloads that were signed with an *older* secret key. \n\nIf a payload successfully validates against an older key but fails the `max_age` check, trying subsequent keys won't help: the signature was already produced by a valid key in your keyring, it's just too old. Raising `SignatureExpired` immediately provides the correct feedback to the application (and allows access to `exc.payload` and `exc.date_signed` as tested in `TestTimedSerializer.test_max_age`), rather than swallowing the expiration error and continuing to fail with `BadSignature` against other keys."
+    }
+  ]
+}

@@ -134,13 +134,20 @@ export interface HealthResponse {
   services: Record<string, boolean | null>;
 }
 
+export type CloudProvider = "groq" | "gemini";
+
 export interface AppConfig {
   app_name: string;
   llm_provider: "ollama" | "cloud" | "hybrid";
+  /** Ordered cloud chain, comma-separated, e.g. "gemini,groq" */
+  llm_route: string;
+  gemini_model: string;
+  gemini_configured: boolean;
   ollama_base_url: string;
   ollama_model: string;
   ollama_embed_model: string;
   ollama_timeout: number;
+  /** Groq key + endpoint present */
   cloud_api_configured: boolean;
   cloud_api_provider: string | null;
   cloud_model: string | null;
@@ -153,6 +160,9 @@ export interface AppConfig {
   retrieval_candidates: number;
   min_relevance_score: number;
   chunk_overlap_lines: number;
+  /** Read-only: changing the embedding setup needs a re-index (set in .env) */
+  embedding_provider: "fastembed" | "ollama";
+  embedding_model: string;
   embedding_dimensions: number;
   embedding_batch_size: number;
   indexing_workers: number;
@@ -162,24 +172,19 @@ export interface AppConfig {
 /** Partial config update — only include fields you want to change. */
 export type ConfigUpdate = Partial<{
   llm_provider: "ollama" | "cloud" | "hybrid";
+  llm_route: string;
   ollama_base_url: string;
   ollama_model: string;
-  ollama_embed_model: string;
   ollama_timeout: number;
-  cloud_api_provider: string | null;
   cloud_api_key: string | null;
-  cloud_api_base_url: string | null;
   cloud_model: string | null;
+  google_api_key: string | null;
+  gemini_model: string;
   github_token: string | null;
   max_repo_size_mb: number;
-  clone_timeout_seconds: number;
   max_context_tokens: number;
   max_search_results: number;
-  chunk_max_tokens: number;
   retrieval_candidates: number;
   min_relevance_score: number;
-  chunk_overlap_lines: number;
-  embedding_dimensions: number;
-  embedding_batch_size: number;
   indexing_workers: number;
 }>;

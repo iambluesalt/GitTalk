@@ -186,9 +186,12 @@ class IndexingService:
                     event="error",
                     data={
                         "message": (
-                            f"Embedding model '{settings.OLLAMA_EMBED_MODEL}' "
-                            f"not available at {settings.OLLAMA_BASE_URL}. "
-                            "Please ensure Ollama is running and the model is pulled."
+                            f"Embedding backend unavailable: {embedding_service.describe()}. "
+                            + (
+                                "Check the model can be downloaded or is in the local cache."
+                                if embedding_service.provider == "fastembed"
+                                else "Please ensure Ollama is running and the model is pulled."
+                            )
                         )
                     },
                 ).format()
@@ -199,13 +202,20 @@ class IndexingService:
             total_chunks_created = 0
             files_processed = 0
 
-            # Delete old chunks for files that changed
-            for file_path, file_hash in files_to_index:
-                rel_path = file_path.relative_to(clone_dir).as_posix()
-                if rel_path in existing_hashes:
-                    _, old_chunk_ids = existing_hashes[rel_path]
-                    if old_chunk_ids:
-                        vector_db.delete_by_ids(project_id, old_chunk_ids)
+            if force_reindex:
+                # Rebuild from scratch. existing_hashes is empty here, so the
+                # per-file deletes below can't run; without the drop every
+                # forced re-index appended a full duplicate of each chunk. It
+                # also clears copies orphaned by earlier forced runs.
+                vector_db.delete_table(project_id)
+            else:
+                # Delete old chunks for files that changed
+                for file_path, file_hash in files_to_index:
+                    rel_path = file_path.relative_to(clone_dir).as_posix()
+                    if rel_path in existing_hashes:
+                        _, old_chunk_ids = existing_hashes[rel_path]
+                        if old_chunk_ids:
+                            vector_db.delete_by_ids(project_id, old_chunk_ids)
 
             # Process in batches
             chunk_buffer: list[CodeChunk] = []

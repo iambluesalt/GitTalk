@@ -19,7 +19,8 @@ async def index_project(request: IndexRequest):
     Index a cloned project with SSE progress streaming.
 
     Parses code with tree-sitter, chunks at AST boundaries,
-    generates embeddings via Ollama, and stores in LanceDB.
+    generates embeddings (fastembed or Ollama, per EMBEDDING_PROVIDER),
+    and stores in LanceDB.
     Supports incremental re-indexing (only changed files).
     """
     # Validate project exists

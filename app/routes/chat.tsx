@@ -54,7 +54,8 @@ interface ChatEntry {
   sources?: CodeReference[];
   toolCalls?: ToolCall[];
   isStreaming?: boolean;
-  isSearching?: boolean;
+  intent?: string;
+  startedAt?: number;
   error?: ReturnType<typeof humanizeError>;
 }
 
@@ -190,10 +191,10 @@ export default function Chat() {
     setMessages((prev) => [...prev, { role: "user", content: userMsg }]);
     setIsStreaming(true);
 
-    // Add placeholder assistant message (searching state)
+    // Add placeholder assistant message; its status line runs until text arrives
     setMessages((prev) => [
       ...prev,
-      { role: "assistant", content: "", sources: [], isStreaming: true, isSearching: true },
+      { role: "assistant", content: "", sources: [], isStreaming: true, startedAt: Date.now() },
     ]);
 
     let currentSources: CodeReference[] = [];
@@ -208,6 +209,18 @@ export default function Chat() {
 
       for await (const msg of parseSSEStream(response)) {
         switch (msg.event) {
+          case "intent": {
+            const intent = msg.data.intent as string;
+            setMessages((prev) => {
+              const next = [...prev];
+              const last = next[next.length - 1];
+              if (last.role !== "assistant") return prev;
+              next[next.length - 1] = { ...last, intent };
+              return next;
+            });
+            break;
+          }
+
           case "tool_call": {
             const call = msg.data as unknown as ToolCall;
             setMessages((prev) => {
@@ -222,7 +235,7 @@ export default function Chat() {
                 // "end" event omits label — keep the one from "start"
                 calls[idx] = { ...calls[idx], status: call.status };
               }
-              next[next.length - 1] = { ...last, toolCalls: calls, isSearching: false };
+              next[next.length - 1] = { ...last, toolCalls: calls };
               return next;
             });
             break;
@@ -234,7 +247,7 @@ export default function Chat() {
               const next = [...prev];
               const last = next[next.length - 1];
               if (last.role === "assistant") {
-                next[next.length - 1] = { ...last, sources: currentSources, isSearching: false };
+                next[next.length - 1] = { ...last, sources: currentSources };
               }
               return next;
             });
@@ -319,6 +332,17 @@ export default function Chat() {
       });
     } finally {
       setIsStreaming(false);
+      // A stream that closed without "done" must not leave the status line
+      // running — but only for this request, not a newer one sent after Stop
+      if (abortRef.current === controller) {
+        setMessages((prev) => {
+          const last = prev[prev.length - 1];
+          if (last?.role !== "assistant" || !last.isStreaming) return prev;
+          const next = [...prev];
+          next[next.length - 1] = { ...last, isStreaming: false };
+          return next;
+        });
+      }
       if (newConvId && newConvId !== activeConvId) {
         setActiveConvId(newConvId);
         // Refresh conversation list
@@ -581,7 +605,8 @@ export default function Chat() {
                       sources={msg.sources}
                       toolCalls={msg.toolCalls}
                       isStreaming={msg.isStreaming}
-                      isSearching={msg.isSearching}
+                      intent={msg.intent}
+                      startedAt={msg.startedAt}
                     />
                   )
                 )

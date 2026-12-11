@@ -618,18 +618,26 @@ class MetadataDB:
         self, conversation_id: str, limit: int = 20
     ) -> List[Dict[str, Any]]:
         """
-        Get messages for a conversation, ordered chronologically.
+        Get the newest `limit` messages of a conversation, ordered chronologically.
 
         Returns list of dicts with: id, role, content, sources_json, response_time_ms, created_at
         """
         with self.get_connection() as conn:
             cursor = conn.cursor()
+            # Newest N first, then back to chronological order. A plain
+            # "ORDER BY created_at ASC LIMIT N" returns the *oldest* N, so past
+            # N messages the agent lost every recent turn. created_at can repeat
+            # (clock resolution), so rowid, the insertion order, breaks ties.
             cursor.execute("""
                 SELECT id, role, content, sources_json, response_time_ms, created_at
-                FROM messages
-                WHERE conversation_id = ?
-                ORDER BY created_at ASC
-                LIMIT ?
+                FROM (
+                    SELECT rowid AS seq, id, role, content, sources_json,
+                           response_time_ms, created_at
+                    FROM messages
+                    WHERE conversation_id = ?
+                    ORDER BY created_at DESC, seq DESC
+                    LIMIT ?
+                ) ORDER BY created_at ASC, seq ASC
             """, (conversation_id, limit))
             return [dict(row) for row in cursor.fetchall()]
 
@@ -642,53 +650,6 @@ class MetadataDB:
             ConversationTurn(role=row["role"], content=row["content"])
             for row in rows
         ]
-
-    def get_conversation_summary(self, conversation_id: str) -> tuple[str | None, int]:
-        """
-        Get the rolling summary and the message count it covers.
-
-        Returns:
-            (summary_text or None, summarized_up_to count)
-        """
-        with self.get_connection() as conn:
-            cursor = conn.cursor()
-            cursor.execute(
-                "SELECT summary, summarized_up_to FROM conversations WHERE id = ?",
-                (conversation_id,),
-            )
-            row = cursor.fetchone()
-            if not row:
-                return None, 0
-            return row["summary"], row["summarized_up_to"] or 0
-
-    def update_conversation_summary(
-        self, conversation_id: str, summary: str, summarized_up_to: int
-    ) -> bool:
-        """Store a rolling conversation summary."""
-        with self.get_connection() as conn:
-            cursor = conn.cursor()
-            cursor.execute(
-                """UPDATE conversations
-                   SET summary = ?, summarized_up_to = ?, updated_at = ?
-                   WHERE id = ?""",
-                (summary, summarized_up_to, datetime.now(), conversation_id),
-            )
-            return cursor.rowcount > 0
-
-    def get_all_conversation_messages(
-        self, conversation_id: str
-    ) -> List[Dict[str, Any]]:
-        """Get ALL messages for a conversation (no limit), for summarization."""
-        with self.get_connection() as conn:
-            cursor = conn.cursor()
-            cursor.execute(
-                """SELECT id, role, content, sources_json, response_time_ms, created_at
-                   FROM messages
-                   WHERE conversation_id = ?
-                   ORDER BY created_at ASC""",
-                (conversation_id,),
-            )
-            return [dict(row) for row in cursor.fetchall()]
 
     def update_conversation_title(self, conversation_id: str, title: str) -> bool:
         """Update the title of an existing conversation."""

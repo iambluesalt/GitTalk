@@ -8,12 +8,20 @@ from logger import logger
 
 router = APIRouter()
 
+# Groq's OpenAI-compatible endpoint. The settings page doesn't ask for it, so it
+# is filled in when a Groq key is saved and no URL has been set.
+GROQ_DEFAULT_BASE_URL = "https://api.groq.com/openai/v1"
+
 
 def _config_dict() -> dict:
     """Build sanitised config response (no raw secrets)."""
+    fastembed = settings.EMBEDDING_PROVIDER == "fastembed"
     return {
         "app_name": settings.APP_NAME,
         "llm_provider": settings.LLM_PROVIDER,
+        "llm_route": settings.LLM_ROUTE,
+        "gemini_model": settings.GEMINI_MODEL,
+        "gemini_configured": bool(settings.GOOGLE_API_KEY),
         "ollama_base_url": settings.OLLAMA_BASE_URL,
         "ollama_model": settings.OLLAMA_MODEL,
         "ollama_embed_model": settings.OLLAMA_EMBED_MODEL,
@@ -30,6 +38,9 @@ def _config_dict() -> dict:
         "retrieval_candidates": settings.RETRIEVAL_CANDIDATES,
         "min_relevance_score": settings.MIN_RELEVANCE_SCORE,
         "chunk_overlap_lines": settings.CHUNK_OVERLAP_LINES,
+        # Read-only: changing these needs a re-index, so they're set in .env
+        "embedding_provider": settings.EMBEDDING_PROVIDER,
+        "embedding_model": settings.FASTEMBED_MODEL if fastembed else settings.OLLAMA_EMBED_MODEL,
         "embedding_dimensions": settings.EMBEDDING_DIMENSIONS,
         "embedding_batch_size": settings.EMBEDDING_BATCH_SIZE,
         "indexing_workers": settings.INDEXING_WORKERS,
@@ -59,6 +70,14 @@ async def update_config(update: ConfigUpdate):
     for field_name, value in changes.items():
         env_key = field_name.upper()
         env_updates[env_key] = str(value) if value is not None else None
+
+    # A Groq key alone should be enough: supply the endpoint and label if unset
+    if changes.get("cloud_api_key") and not (
+        changes.get("cloud_api_base_url") or settings.CLOUD_API_BASE_URL
+    ):
+        env_updates["CLOUD_API_BASE_URL"] = GROQ_DEFAULT_BASE_URL
+        if not settings.CLOUD_API_PROVIDER:
+            env_updates["CLOUD_API_PROVIDER"] = "Groq"
 
     logger.info(f"Config update: {list(env_updates.keys())}")
     update_env_file(env_updates)

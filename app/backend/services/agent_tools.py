@@ -41,6 +41,28 @@ def result_to_reference(result: SearchResult) -> CodeReference:
     )
 
 
+_BREADCRUMB = "# ... continued from:"
+
+
+def _numbered_text(result: SearchResult) -> str:
+    """Prefix each line with its line number in the file, as read_file does.
+
+    Without numbers the model has to count lines through a long chunk to cite
+    them, and its citations drift (off by ~10 lines on a 90-line class). A
+    continuation chunk's leading breadcrumb is not a source line, so it stays
+    unnumbered. If the text and the span don't line up (results merged across
+    a gap), the text is returned as-is rather than numbered wrongly.
+    """
+    lines = result.text.split("\n")
+    head: list[str] = []
+    if lines and lines[0].startswith(_BREADCRUMB):
+        head, lines = lines[:1], lines[1:]
+    span = result.line_end - result.line_start + 1
+    if len(lines) != span or any(line.startswith(_BREADCRUMB) for line in lines):
+        return result.text
+    return "\n".join(head + [f"{result.line_start + i}\t{line}" for i, line in enumerate(lines)])
+
+
 def format_search_results(results: list[SearchResult]) -> str:
     """Render search results as numbered, fenced code blocks for the model."""
     if not results:
@@ -55,7 +77,7 @@ def format_search_results(results: list[SearchResult]) -> str:
         if label:
             header += f" — {label}"
 
-        body = result.text
+        body = _numbered_text(result)
         remaining = SEARCH_RESULT_MAX_CHARS - used - len(header) - len(result.language) - 10
         if remaining <= 0:
             parts.append(f"... ({len(results) - i + 1} more results omitted)")
@@ -75,11 +97,15 @@ def format_search_results(results: list[SearchResult]) -> str:
 # ============================================================================
 
 def dedup_overlapping(results: list[SearchResult]) -> list[SearchResult]:
-    """Merge results from the same file with overlapping or adjacent line ranges.
+    """Merge results from the same file whose line ranges overlap or touch.
 
     A large function split across chunks tends to return both halves (similar
     embeddings). Merging them means the model sees one continuous block rather
     than duplicated fragments.
+
+    Chunks with even one line between them stay separate: the merged text
+    could not include the missing lines, so it would no longer match its
+    span and would lose its line numbers (see `_numbered_text`).
     """
     by_file: dict[str, list[SearchResult]] = defaultdict(list)
     for r in results:
@@ -91,8 +117,7 @@ def dedup_overlapping(results: list[SearchResult]) -> list[SearchResult]:
 
         current = file_results[0]
         for next_r in file_results[1:]:
-            # Overlap or adjacent (within 3 lines)
-            if next_r.line_start <= current.line_end + 3:
+            if next_r.line_start <= current.line_end + 1:
                 current = _merge_results(current, next_r)
             else:
                 merged.append(current)
@@ -103,20 +128,25 @@ def dedup_overlapping(results: list[SearchResult]) -> list[SearchResult]:
     return merged
 
 
-def _merge_results(a: SearchResult, b: SearchResult) -> SearchResult:
-    """Merge two overlapping SearchResults into one, stitching their text."""
-    a_lines = a.text.split("\n")
-    b_lines = b.text.split("\n")
+def _split_breadcrumb(text: str) -> tuple[list[str], list[str]]:
+    """(leading breadcrumb line if any, source lines) of a chunk's text."""
+    lines = text.split("\n")
+    if lines and lines[0].startswith(_BREADCRUMB):
+        return lines[:1], lines[1:]
+    return [], lines
 
-    overlap_start = b.line_start - a.line_start
-    if overlap_start < len(a_lines):
-        b_offset = a.line_end - b.line_start + 1
-        if b_offset < len(b_lines):
-            merged_text = a.text + "\n" + "\n".join(b_lines[b_offset:])
-        else:
-            merged_text = a.text
-    else:
-        merged_text = a.text + "\n" + b.text
+
+def _merge_results(a: SearchResult, b: SearchResult) -> SearchResult:
+    """Merge b into a, stitching their text into one block for a's span start.
+
+    b starts inside a or on the line right after it. Only b's source lines past
+    a's end are appended; b's own "continued from" breadcrumb is dropped, since
+    in the merged block b no longer starts mid-definition.
+    """
+    head, a_lines = _split_breadcrumb(a.text)
+    _, b_lines = _split_breadcrumb(b.text)
+    tail = b_lines[a.line_end + 1 - b.line_start:] if b.line_end > a.line_end else []
+    merged_text = "\n".join(head + a_lines + tail)
 
     return SearchResult(
         chunk_id=a.chunk_id,

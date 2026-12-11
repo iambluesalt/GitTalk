@@ -1,0 +1,23 @@
+════════════════════════════════════════════════════════════════════════
+ GitTalk latency benchmark   2026-10-04T15:57:10
+════════════════════════════════════════════════════════════════════════
+ Repo     itsdangerous  (https://github.com/pallets/itsdangerous)
+          GitHub size 0.9 MB · checkout (no .git) 0.27 MB
+          files indexed 46 · chunks 81
+ System   12th Gen Intel(R) Core(TM) i7-12700F · 20 logical cores · 15.9 GB RAM
+          Windows-11-10.0.26200-SP0 · Python 3.12.0
+ Stack    embeddings fastembed nomic-ai/nomic-embed-text-v1.5 (ONNX threads: 4) · LLM cloud (Groq openai/gpt-oss-120b → Gemini gemini-3.5-flash-lite)
+────────────────────────────────────────────────────────────────────────
+ Indexing (wall clock, via /api/index)  [measured 2026-10-04T15:43:06]
+   full index             149.82 s   46 files, 69 chunks
+   5 files modified         14.30 s   5 files, 9 chunks   (90.5% faster)
+   zero changes             2.21 s   (98.5% faster)
+────────────────────────────────────────────────────────────────────────
+ In-process latency (ms, n=20, warm-up excluded)      p50       p95       max
+   query embedding                                     20.8      23.6      26.0
+   hybrid_search                                       37.0      49.5     205.0
+   (warm-up: embed 10095.7 ms, search 10233.5 ms)
+────────────────────────────────────────────────────────────────────────
+ Chat via /api/chat (ms, 0/10 succeeded)             p50       p95       max
+   (TTFT includes the agent's tool hops: search/read before the answer streams)
+════════════════════════════════════════════════════════════════════════

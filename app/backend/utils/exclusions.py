@@ -36,6 +36,9 @@ EXCLUDED_EXTENSIONS: set[str] = {
 EXCLUDED_FILES: set[str] = {
     "package-lock.json", "poetry.lock", "Cargo.lock", "yarn.lock",
     "pnpm-lock.yaml", "composer.lock", "Gemfile.lock", "go.sum",
+    "uv.lock", "Pipfile.lock", "bun.lock", "bun.lockb", "npm-shrinkwrap.json",
+    "deno.lock", "flake.lock", "pubspec.lock", "Podfile.lock", "mix.lock",
+    "packages.lock.json", "gradle.lockfile",
     ".DS_Store", "Thumbs.db",
     # Generated / low-signal files
     "migration_lock.toml", ".eslintcache", ".prettierignore",

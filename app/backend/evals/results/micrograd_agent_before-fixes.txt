@@ -1,0 +1,29 @@
+GitTalk eval — karpathy/micrograd (18 of 18 questions)
+run 2026-12-10 02:14  |  clone 7bc720e951
+
+AGENT  (model: gemini:gemini-3.5-flash-lite)
+
+  answered                  17   errors: 1
+  answer cites gold          88.2%
+  tools surfaced gold       100.0%
+  citations valid           100.0%
+  citations grounded        100.0%
+  answers with no citation  0
+  not routed to code        0
+  tool hops (mean)          1.4
+  latency p50 / max         14.1s / 27.8s
+  tokens per answer (mean)  10,449
+
+  slice               cites gold     found   grounded    n
+  type=lookup              66.7%    100.0%     100.0%    3
+  type=explain             91.7%    100.0%     100.0%   12
+  type=cross-file         100.0%    100.0%     100.0%    2
+  named                    85.7%    100.0%     100.0%    7
+  descriptive              90.0%    100.0%     100.0%   10
+
+  Not citing gold:
+    neuron-forward               found but not cited; gold micrograd/nn.py:20-22
+                                 cited micrograd/nn.py:16-17, micrograd/nn.py:18-18
+    weight-init                  found but not cited; gold micrograd/nn.py:15-18
+                                 cited micrograd/nn.py:10-10, micrograd/nn.py:11-11
+    nonlin-activation            ERROR GoogleAPIError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experie

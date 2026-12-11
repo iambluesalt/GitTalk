@@ -54,10 +54,10 @@ const SERVICE_META: Record<
     icon: Cloud,
     description: "Cloud LLM fallback",
   },
-  ollama_embed: {
+  embedding: {
     label: "Embeddings",
     icon: Server,
-    description: "Nomic embedding model",
+    description: "Nomic embedding model (fastembed or Ollama)",
   },
 };
 
@@ -95,7 +95,7 @@ export default function AppLayout() {
   const canIndex =
     services.metadata_db === true &&
     services.vector_db === true &&
-    (services.ollama_embed === true || services.ollama_embed === null);
+    (services.embedding === true || services.embedding === null);
 
   return (
     <div className="flex h-screen overflow-hidden bg-void">

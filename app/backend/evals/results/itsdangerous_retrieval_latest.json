@@ -1,0 +1,1385 @@
+{
+  "dataset": "itsdangerous.yaml",
+  "repo": "pallets/itsdangerous",
+  "clone_commit": "672971d66a2ef9f85151e53283113f33d642dabd",
+  "dataset_commit": "672971d66a2ef9f85151e53283113f33d642dabd",
+  "run_at": "2026-12-12T00:38:27",
+  "n_questions": 22,
+  "partial": false,
+  "config": {
+    "fusion": "MRRReranker{'score': 'all', 'weight_vector': 0.5, 'weight_fts': 0.5}",
+    "MAX_SEARCH_RESULTS": 5,
+    "RETRIEVAL_CANDIDATES": 20,
+    "AGENT_MAX_TOOL_HOPS": 6,
+    "AGENT_COMPACT_TOOL_RESULTS": false
+  },
+  "tag": "latest",
+  "ks": [
+    1,
+    3,
+    5
+  ],
+  "k": 5,
+  "summary": {
+    "hybrid": {
+      "all": {
+        "hit@1": 0.5,
+        "hit@3": 0.8181818181818182,
+        "hit@5": 0.8636363636363636,
+        "mrr": 0.6553030303030303,
+        "file_hit@5": 0.9545454545454546,
+        "n": 22
+      },
+      "errors": 0,
+      "type=lookup": {
+        "hit@1": 0.6,
+        "hit@3": 0.8,
+        "hit@5": 0.8,
+        "mrr": 0.6666666666666667,
+        "file_hit@5": 0.8,
+        "n": 5
+      },
+      "type=explain": {
+        "hit@1": 0.38461538461538464,
+        "hit@3": 0.7692307692307693,
+        "hit@5": 0.8461538461538461,
+        "mrr": 0.5833333333333333,
+        "file_hit@5": 1.0,
+        "n": 13
+      },
+      "type=cross-file": {
+        "hit@1": 0.75,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "mrr": 0.875,
+        "file_hit@5": 1.0,
+        "n": 4
+      },
+      "named": {
+        "hit@1": 0.6363636363636364,
+        "hit@3": 0.9090909090909091,
+        "hit@5": 0.9090909090909091,
+        "mrr": 0.7727272727272727,
+        "file_hit@5": 1.0,
+        "n": 11
+      },
+      "descriptive": {
+        "hit@1": 0.36363636363636365,
+        "hit@3": 0.7272727272727273,
+        "hit@5": 0.8181818181818182,
+        "mrr": 0.537878787878788,
+        "file_hit@5": 0.9090909090909091,
+        "n": 11
+      }
+    },
+    "vector": {
+      "all": {
+        "hit@1": 0.6818181818181818,
+        "hit@3": 0.8636363636363636,
+        "hit@5": 0.9545454545454546,
+        "mrr": 0.7833333333333333,
+        "file_hit@5": 0.9545454545454546,
+        "n": 22
+      },
+      "errors": 0,
+      "type=lookup": {
+        "hit@1": 0.6,
+        "hit@3": 0.8,
+        "hit@5": 0.8,
+        "mrr": 0.7,
+        "file_hit@5": 0.8,
+        "n": 5
+      },
+      "type=explain": {
+        "hit@1": 0.6153846153846154,
+        "hit@3": 0.8461538461538461,
+        "hit@5": 1.0,
+        "mrr": 0.7487179487179486,
+        "file_hit@5": 1.0,
+        "n": 13
+      },
+      "type=cross-file": {
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "mrr": 1.0,
+        "file_hit@5": 1.0,
+        "n": 4
+      },
+      "named": {
+        "hit@1": 0.9090909090909091,
+        "hit@3": 0.9090909090909091,
+        "hit@5": 1.0,
+        "mrr": 0.9272727272727272,
+        "file_hit@5": 1.0,
+        "n": 11
+      },
+      "descriptive": {
+        "hit@1": 0.45454545454545453,
+        "hit@3": 0.8181818181818182,
+        "hit@5": 0.9090909090909091,
+        "mrr": 0.6393939393939394,
+        "file_hit@5": 0.9090909090909091,
+        "n": 11
+      }
+    },
+    "fts": {
+      "all": {
+        "hit@1": 0.36363636363636365,
+        "hit@3": 0.5454545454545454,
+        "hit@5": 0.6818181818181818,
+        "mrr": 0.46893939393939393,
+        "file_hit@5": 0.9090909090909091,
+        "n": 22
+      },
+      "errors": 0,
+      "type=lookup": {
+        "hit@1": 0.4,
+        "hit@3": 0.6,
+        "hit@5": 0.8,
+        "mrr": 0.54,
+        "file_hit@5": 1.0,
+        "n": 5
+      },
+      "type=explain": {
+        "hit@1": 0.3076923076923077,
+        "hit@3": 0.5384615384615384,
+        "hit@5": 0.6923076923076923,
+        "mrr": 0.432051282051282,
+        "file_hit@5": 1.0,
+        "n": 13
+      },
+      "type=cross-file": {
+        "hit@1": 0.5,
+        "hit@3": 0.5,
+        "hit@5": 0.5,
+        "mrr": 0.5,
+        "file_hit@5": 0.5,
+        "n": 4
+      },
+      "named": {
+        "hit@1": 0.36363636363636365,
+        "hit@3": 0.45454545454545453,
+        "hit@5": 0.6363636363636364,
+        "mrr": 0.45,
+        "file_hit@5": 0.8181818181818182,
+        "n": 11
+      },
+      "descriptive": {
+        "hit@1": 0.36363636363636365,
+        "hit@3": 0.6363636363636364,
+        "hit@5": 0.7272727272727273,
+        "mrr": 0.48787878787878786,
+        "file_hit@5": 1.0,
+        "n": 11
+      }
+    }
+  },
+  "questions": [
+    {
+      "id": "signer-sign",
+      "type": "explain",
+      "named": true,
+      "query": "How does the Signer class sign a value?",
+      "gold": [
+        "src/itsdangerous/signer.py:222-225",
+        "src/itsdangerous/signer.py:215-220"
+      ],
+      "hybrid": {
+        "rank": 2,
+        "file_rank": 2,
+        "results": [
+          "docs/signer.rst:1-50",
+          "src/itsdangerous/signer.py:222-225",
+          "src/itsdangerous/signer.py:31-37",
+          "src/itsdangerous/signer.py:76-128",
+          "src/itsdangerous/signer.py:244-256"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.5
+      },
+      "vector": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/signer.py:222-225",
+          "src/itsdangerous/signer.py:76-128",
+          "src/itsdangerous/serializer.py:278-285",
+          "src/itsdangerous/signer.py:258-266",
+          "src/itsdangerous/signer.py:31-37"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "fts": {
+        "rank": null,
+        "file_rank": 2,
+        "results": [
+          "docs/signer.rst:1-50",
+          "src/itsdangerous/signer.py:31-37",
+          "src/itsdangerous/signer.py:244-256",
+          "tests/test_itsdangerous/test_timed.py:29-93",
+          "tests/test_itsdangerous/test_signer.py:18-102"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 0.0,
+        "rr": 0.0
+      }
+    },
+    {
+      "id": "signature-mismatch",
+      "type": "explain",
+      "named": false,
+      "query": "How is a signature verified and what happens when it doesn't match?",
+      "gold": [
+        "src/itsdangerous/signer.py:244-256",
+        "src/itsdangerous/signer.py:227-242"
+      ],
+      "hybrid": {
+        "rank": 2,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/signer.py:15-28",
+          "src/itsdangerous/signer.py:227-242",
+          "docs/signer.rst:1-50",
+          "src/itsdangerous/signer.py:258-266",
+          "src/itsdangerous/exc.py:22-33"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.5
+      },
+      "vector": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/signer.py:227-242",
+          "src/itsdangerous/signer.py:258-266",
+          "src/itsdangerous/signer.py:15-28",
+          "src/itsdangerous/exc.py:22-33",
+          "src/itsdangerous/exc.py:60-63"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "fts": {
+        "rank": 3,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/signer.py:15-28",
+          "docs/signer.rst:1-50",
+          "src/itsdangerous/signer.py:244-256",
+          "src/itsdangerous/signer.py:227-242",
+          "src/itsdangerous/exc.py:22-33"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.3333333333333333
+      }
+    },
+    {
+      "id": "hmac-algorithm",
+      "type": "lookup",
+      "named": true,
+      "query": "Where is the HMACAlgorithm class implemented and how does it compute a signature?",
+      "gold": [
+        "src/itsdangerous/signer.py:62-64",
+        "src/itsdangerous/signer.py:48-64"
+      ],
+      "hybrid": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/signer.py:48-64",
+          "docs/signer.rst:1-50",
+          "src/itsdangerous/signer.py:15-28",
+          "src/itsdangerous/signer.py:31-37",
+          "src/itsdangerous/signer.py:76-128"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "vector": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/signer.py:48-64",
+          "src/itsdangerous/signer.py:15-28",
+          "src/itsdangerous/signer.py:31-37",
+          "src/itsdangerous/signer.py:76-128",
+          "tests/test_itsdangerous/test_signer.py:13-15"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "fts": {
+        "rank": 5,
+        "file_rank": 2,
+        "results": [
+          "docs/signer.rst:1-50",
+          "src/itsdangerous/signer.py:31-37",
+          "src/itsdangerous/signer.py:15-28",
+          "src/itsdangerous/exc.py:22-33",
+          "src/itsdangerous/signer.py:48-64"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 1.0,
+        "rr": 0.2
+      }
+    },
+    {
+      "id": "key-derivation",
+      "type": "explain",
+      "named": false,
+      "query": "How is the signing key derived from the secret key and salt?",
+      "gold": [
+        "src/itsdangerous/signer.py:182-213"
+      ],
+      "hybrid": {
+        "rank": 2,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/signer.py:76-128",
+          "src/itsdangerous/signer.py:182-213",
+          "src/itsdangerous/signer.py:129-173",
+          "docs/concepts.rst:1-155",
+          "src/itsdangerous/signer.py:176-180"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.5
+      },
+      "vector": {
+        "rank": 2,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/signer.py:76-128",
+          "src/itsdangerous/signer.py:182-213",
+          "src/itsdangerous/signer.py:129-173",
+          "src/itsdangerous/signer.py:176-180",
+          "docs/concepts.rst:1-155"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.5
+      },
+      "fts": {
+        "rank": 3,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/signer.py:76-128",
+          "src/itsdangerous/signer.py:129-173",
+          "src/itsdangerous/signer.py:182-213",
+          "tests/test_itsdangerous/test_signer.py:18-102",
+          "docs/concepts.rst:1-155"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.3333333333333333
+      }
+    },
+    {
+      "id": "timestamp-signer-additions",
+      "type": "explain",
+      "named": true,
+      "query": "What does TimestampSigner add on top of Signer?",
+      "gold": [
+        "src/itsdangerous/timed.py:45-51",
+        "src/itsdangerous/timed.py:72-158"
+      ],
+      "hybrid": {
+        "rank": 2,
+        "file_rank": 2,
+        "results": [
+          "docs/timed.rst:1-29",
+          "src/itsdangerous/timed.py:22-167",
+          "src/itsdangerous/timed.py:170-228",
+          "tests/test_itsdangerous/test_timed.py:29-93",
+          "docs/signer.rst:1-50"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.5
+      },
+      "vector": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/timed.py:22-167",
+          "docs/timed.rst:1-29",
+          "src/itsdangerous/timed.py:170-228",
+          "tests/test_itsdangerous/test_timed.py:29-93",
+          "docs/signer.rst:1-50"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "fts": {
+        "rank": null,
+        "file_rank": 2,
+        "results": [
+          "docs/timed.rst:1-29",
+          "src/itsdangerous/timed.py:170-228",
+          "CHANGES.rst:1-185",
+          ".github/pull_request_template.md:1-26",
+          "docs/signer.rst:1-50"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 0.0,
+        "rr": 0.0
+      }
+    },
+    {
+      "id": "expiry-check",
+      "type": "explain",
+      "named": false,
+      "query": "How are expired signatures detected?",
+      "gold": [
+        "src/itsdangerous/timed.py:137-153"
+      ],
+      "hybrid": {
+        "rank": 4,
+        "file_rank": 4,
+        "results": [
+          "src/itsdangerous/exc.py:36-57",
+          "src/itsdangerous/exc.py:60-63",
+          "docs/timed.rst:1-29",
+          "src/itsdangerous/timed.py:22-167",
+          "src/itsdangerous/timed.py:170-228"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 1.0,
+        "rr": 0.25
+      },
+      "vector": {
+        "rank": 3,
+        "file_rank": 3,
+        "results": [
+          "src/itsdangerous/exc.py:60-63",
+          "docs/timed.rst:1-29",
+          "src/itsdangerous/timed.py:22-167",
+          "src/itsdangerous/exc.py:36-57",
+          "src/itsdangerous/timed.py:170-228"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.3333333333333333
+      },
+      "fts": {
+        "rank": 5,
+        "file_rank": 3,
+        "results": [
+          "src/itsdangerous/exc.py:36-57",
+          "docs/timed.rst:1-29",
+          "src/itsdangerous/timed.py:170-228",
+          "src/itsdangerous/signer.py:129-173",
+          "src/itsdangerous/timed.py:22-167"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 1.0,
+        "rr": 0.2
+      }
+    },
+    {
+      "id": "serializer-dumps",
+      "type": "explain",
+      "named": true,
+      "query": "How does the Serializer turn objects into signed strings?",
+      "gold": [
+        "src/itsdangerous/serializer.py:309-320",
+        "src/itsdangerous/serializer.py:271-276"
+      ],
+      "hybrid": {
+        "rank": null,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/serializer.py:40-107",
+          "src/itsdangerous/signer.py:244-256",
+          "docs/signer.rst:1-50",
+          "src/itsdangerous/serializer.py:278-285",
+          "docs/serializer.rst:1-113"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 0.0,
+        "rr": 0.0
+      },
+      "vector": {
+        "rank": 5,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/serializer.py:40-107",
+          "src/itsdangerous/serializer.py:278-285",
+          "docs/serializer.rst:1-113",
+          "src/itsdangerous/serializer.py:190-234",
+          "src/itsdangerous/serializer.py:309-320"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 1.0,
+        "rr": 0.2
+      },
+      "fts": {
+        "rank": 4,
+        "file_rank": 3,
+        "results": [
+          "src/itsdangerous/signer.py:244-256",
+          "docs/signer.rst:1-50",
+          "src/itsdangerous/serializer.py:40-107",
+          "src/itsdangerous/serializer.py:309-320",
+          "src/itsdangerous/signer.py:31-37"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 1.0,
+        "rr": 0.25
+      }
+    },
+    {
+      "id": "urlsafe-compact-json",
+      "type": "cross-file",
+      "named": true,
+      "query": "What default serializer does URLSafeSerializer use, and how does it keep the JSON compact?",
+      "gold": [
+        "src/itsdangerous/url_safe.py:21-21",
+        "src/itsdangerous/_json.py:14-18"
+      ],
+      "hybrid": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/url_safe.py:15-69",
+          "docs/concepts.rst:1-155",
+          "src/itsdangerous/serializer.py:40-107",
+          "src/itsdangerous/url_safe.py:72-76",
+          "docs/url_safe.rst:1-22"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "vector": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/url_safe.py:15-69",
+          "src/itsdangerous/url_safe.py:72-76",
+          "docs/url_safe.rst:1-22",
+          "src/itsdangerous/url_safe.py:79-83",
+          "tests/test_itsdangerous/test_url_safe.py:11-18"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "fts": {
+        "rank": null,
+        "file_rank": null,
+        "results": [
+          "docs/concepts.rst:1-155",
+          "src/itsdangerous/serializer.py:40-107",
+          "CHANGES.rst:1-185",
+          "docs/serializer.rst:1-113",
+          "src/itsdangerous/signer.py:31-37"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 0.0,
+        "rr": 0.0
+      }
+    },
+    {
+      "id": "base64-padding",
+      "type": "explain",
+      "named": true,
+      "query": "How do base64_encode and base64_decode handle the '=' padding?",
+      "gold": [
+        "src/itsdangerous/encoding.py:20-25",
+        "src/itsdangerous/encoding.py:28-38"
+      ],
+      "hybrid": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/encoding.py:28-38",
+          "docs/encoding.rst:1-9",
+          "tests/test_itsdangerous/test_encoding.py:18-22",
+          "src/itsdangerous/encoding.py:20-25",
+          "tests/test_itsdangerous/test_encoding.py:1-11"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "vector": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/encoding.py:28-38",
+          "src/itsdangerous/encoding.py:20-25",
+          "tests/test_itsdangerous/test_encoding.py:18-22",
+          "src/itsdangerous/encoding.py:39-48",
+          "tests/test_itsdangerous/test_encoding.py:25-27"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "fts": {
+        "rank": 2,
+        "file_rank": 2,
+        "results": [
+          "docs/encoding.rst:1-9",
+          "src/itsdangerous/encoding.py:28-38",
+          "tests/test_itsdangerous/test_encoding.py:18-22",
+          "tests/test_itsdangerous/test_encoding.py:1-11",
+          "src/itsdangerous/url_safe.py:15-69"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.5
+      }
+    },
+    {
+      "id": "payload-compression",
+      "type": "explain",
+      "named": false,
+      "query": "How is the payload compressed in URL-safe serializers, and how does the loader know to decompress it?",
+      "gold": [
+        "src/itsdangerous/url_safe.py:55-69",
+        "src/itsdangerous/url_safe.py:23-53"
+      ],
+      "hybrid": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/url_safe.py:15-69",
+          "docs/url_safe.rst:1-22",
+          "src/itsdangerous/serializer.py:243-269",
+          "src/itsdangerous/exc.py:22-33",
+          "docs/serializer.rst:1-113"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "vector": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/url_safe.py:15-69",
+          "src/itsdangerous/serializer.py:243-269",
+          "docs/url_safe.rst:1-22",
+          "src/itsdangerous/serializer.py:349-365",
+          "src/itsdangerous/serializer.py:367-395"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "fts": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/url_safe.py:15-69",
+          "src/itsdangerous/exc.py:22-33",
+          "docs/serializer.rst:1-113",
+          "docs/url_safe.rst:1-22",
+          "docs/index.rst:1-64"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      }
+    },
+    {
+      "id": "bad-payload-error",
+      "type": "cross-file",
+      "named": false,
+      "query": "What error is raised when a correctly signed payload can't be unserialized, and what does it keep about the cause?",
+      "gold": [
+        "src/itsdangerous/serializer.py:243-269",
+        "src/itsdangerous/exc.py:92-106"
+      ],
+      "hybrid": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/serializer.py:243-269",
+          "src/itsdangerous/exc.py:92-106",
+          "src/itsdangerous/signer.py:244-256",
+          "src/itsdangerous/exc.py:66-89",
+          "src/itsdangerous/exc.py:22-33"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "vector": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/exc.py:92-106",
+          "src/itsdangerous/signer.py:244-256",
+          "src/itsdangerous/exc.py:66-89",
+          "src/itsdangerous/serializer.py:328-343",
+          "src/itsdangerous/exc.py:22-33"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "fts": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/serializer.py:243-269",
+          "src/itsdangerous/signer.py:244-256",
+          "src/itsdangerous/exc.py:66-89",
+          "CHANGES.rst:187-293",
+          "src/itsdangerous/timed.py:22-167"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      }
+    },
+    {
+      "id": "badtime-vs-expired",
+      "type": "explain",
+      "named": true,
+      "query": "How does BadTimeSignature differ from SignatureExpired?",
+      "gold": [
+        "src/itsdangerous/exc.py:36-57",
+        "src/itsdangerous/exc.py:60-63"
+      ],
+      "hybrid": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/exc.py:60-63",
+          "docs/exceptions.rst:1-23",
+          "src/itsdangerous/exc.py:36-57",
+          "src/itsdangerous/timed.py:22-167",
+          "tests/test_itsdangerous/test_timed.py:29-93"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "vector": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/exc.py:60-63",
+          "src/itsdangerous/exc.py:36-57",
+          "src/itsdangerous/timed.py:22-167",
+          "src/itsdangerous/timed.py:170-228",
+          "docs/timed.rst:1-29"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "fts": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/exc.py:60-63",
+          "docs/exceptions.rst:1-23",
+          "tests/test_itsdangerous/test_timed.py:29-93",
+          "docs/signer.rst:1-50",
+          "docs/concepts.rst:1-155"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      }
+    },
+    {
+      "id": "key-rotation",
+      "type": "explain",
+      "named": false,
+      "query": "How are multiple secret keys supported for key rotation?",
+      "gold": [
+        "src/itsdangerous/signer.py:227-242",
+        "src/itsdangerous/signer.py:67-73"
+      ],
+      "hybrid": {
+        "rank": null,
+        "file_rank": 2,
+        "results": [
+          "src/itsdangerous/serializer.py:237-241",
+          "src/itsdangerous/signer.py:176-180",
+          "src/itsdangerous/signer.py:76-128",
+          "src/itsdangerous/signer.py:182-213",
+          "src/itsdangerous/serializer.py:40-107"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 0.0,
+        "rr": 0.0
+      },
+      "vector": {
+        "rank": 5,
+        "file_rank": 2,
+        "results": [
+          "src/itsdangerous/serializer.py:237-241",
+          "src/itsdangerous/signer.py:176-180",
+          "src/itsdangerous/signer.py:182-213",
+          "src/itsdangerous/signer.py:76-128",
+          "src/itsdangerous/signer.py:67-73"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 1.0,
+        "rr": 0.2
+      },
+      "fts": {
+        "rank": null,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/signer.py:176-180",
+          "src/itsdangerous/serializer.py:237-241",
+          "src/itsdangerous/signer.py:76-128",
+          "src/itsdangerous/serializer.py:40-107",
+          "docs/concepts.rst:1-155"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 0.0,
+        "rr": 0.0
+      }
+    },
+    {
+      "id": "default-digest",
+      "type": "lookup",
+      "named": false,
+      "query": "What is the default digest method?",
+      "gold": [
+        "src/itsdangerous/signer.py:120-120",
+        "src/itsdangerous/signer.py:54-54",
+        "src/itsdangerous/signer.py:40-45"
+      ],
+      "hybrid": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/signer.py:48-64",
+          "tests/test_itsdangerous/test_serializer.py:186-196",
+          "src/itsdangerous/signer.py:76-128",
+          "src/itsdangerous/signer.py:129-173",
+          "src/itsdangerous/signer.py:182-213"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "vector": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/signer.py:48-64",
+          "tests/test_itsdangerous/test_serializer.py:186-196",
+          "src/itsdangerous/signer.py:129-173",
+          "docs/encoding.rst:1-9",
+          "CHANGES.rst:187-293"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "fts": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/signer.py:48-64",
+          "src/itsdangerous/signer.py:76-128",
+          "tests/test_itsdangerous/test_serializer.py:186-196",
+          "src/itsdangerous/signer.py:129-173",
+          "src/itsdangerous/signer.py:182-213"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      }
+    },
+    {
+      "id": "separator-validation",
+      "type": "explain",
+      "named": false,
+      "query": "How does the separator character get validated?",
+      "gold": [
+        "src/itsdangerous/signer.py:144-151"
+      ],
+      "hybrid": {
+        "rank": 3,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/signer.py:258-266",
+          "docs/signer.rst:1-50",
+          "src/itsdangerous/signer.py:129-173",
+          "src/itsdangerous/signer.py:31-37",
+          "src/itsdangerous/signer.py:244-256"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.3333333333333333
+      },
+      "vector": {
+        "rank": 2,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/signer.py:258-266",
+          "src/itsdangerous/signer.py:129-173",
+          "src/itsdangerous/signer.py:244-256",
+          "src/itsdangerous/signer.py:227-242",
+          "src/itsdangerous/signer.py:76-128"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.5
+      },
+      "fts": {
+        "rank": null,
+        "file_rank": 2,
+        "results": [
+          "docs/signer.rst:1-50",
+          "src/itsdangerous/signer.py:31-37",
+          "docs/concepts.rst:1-155",
+          "tests/test_itsdangerous/test_signer.py:18-102",
+          "src/itsdangerous/url_safe.py:79-83"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 0.0,
+        "rr": 0.0
+      }
+    },
+    {
+      "id": "loads-unsafe",
+      "type": "explain",
+      "named": true,
+      "query": "How does loads_unsafe work?",
+      "gold": [
+        "src/itsdangerous/serializer.py:367-395",
+        "src/itsdangerous/serializer.py:349-365"
+      ],
+      "hybrid": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/serializer.py:349-365",
+          "src/itsdangerous/serializer.py:397-404",
+          "src/itsdangerous/serializer.py:367-395",
+          "src/itsdangerous/url_safe.py:79-83",
+          "src/itsdangerous/url_safe.py:72-76"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "vector": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/serializer.py:349-365",
+          "src/itsdangerous/serializer.py:397-404",
+          "src/itsdangerous/serializer.py:367-395",
+          "src/itsdangerous/serializer.py:328-343",
+          "src/itsdangerous/serializer.py:243-269"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "fts": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/serializer.py:349-365",
+          "src/itsdangerous/serializer.py:397-404",
+          "src/itsdangerous/serializer.py:367-395",
+          "src/itsdangerous/url_safe.py:72-76",
+          "src/itsdangerous/url_safe.py:79-83"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      }
+    },
+    {
+      "id": "timestamp-packing",
+      "type": "cross-file",
+      "named": true,
+      "query": "How does TimestampSigner pack the signing time into the token as bytes?",
+      "gold": [
+        "src/itsdangerous/timed.py:45-51",
+        "src/itsdangerous/encoding.py:49-50"
+      ],
+      "hybrid": {
+        "rank": 2,
+        "file_rank": 2,
+        "results": [
+          "docs/timed.rst:1-29",
+          "src/itsdangerous/timed.py:22-167",
+          "README.md:1-51",
+          "src/itsdangerous/timed.py:170-228",
+          "docs/concepts.rst:1-155"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.5
+      },
+      "vector": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/timed.py:22-167",
+          "docs/timed.rst:1-29",
+          "src/itsdangerous/timed.py:170-228",
+          "tests/test_itsdangerous/test_timed.py:29-93",
+          "README.md:1-51"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "fts": {
+        "rank": null,
+        "file_rank": null,
+        "results": [
+          "docs/timed.rst:1-29",
+          "README.md:1-51",
+          "docs/concepts.rst:1-155",
+          "docs/index.rst:1-64",
+          "src/itsdangerous/signer.py:31-37"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 0.0,
+        "rr": 0.0
+      }
+    },
+    {
+      "id": "default-json-module",
+      "type": "lookup",
+      "named": false,
+      "query": "Which module is used to serialize data when no serializer is passed in?",
+      "gold": [
+        "src/itsdangerous/serializer.py:92-95",
+        "src/itsdangerous/serializer.py:216-217"
+      ],
+      "hybrid": {
+        "rank": 3,
+        "file_rank": 2,
+        "results": [
+          "docs/serializer.rst:1-113",
+          "src/itsdangerous/serializer.py:30-32",
+          "src/itsdangerous/serializer.py:40-107",
+          "src/itsdangerous/serializer.py:243-269",
+          "docs/concepts.rst:1-155"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.3333333333333333
+      },
+      "vector": {
+        "rank": 2,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/serializer.py:30-32",
+          "src/itsdangerous/serializer.py:40-107",
+          "docs/serializer.rst:1-113",
+          "src/itsdangerous/serializer.py:243-269",
+          "tests/test_itsdangerous/test_serializer.py:1-20"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.5
+      },
+      "fts": {
+        "rank": 2,
+        "file_rank": 2,
+        "results": [
+          "docs/serializer.rst:1-113",
+          "src/itsdangerous/serializer.py:40-107",
+          "docs/concepts.rst:1-155",
+          "CHANGES.rst:187-293",
+          "src/itsdangerous/serializer.py:243-269"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 0.5
+      }
+    },
+    {
+      "id": "salt-none",
+      "type": "cross-file",
+      "named": false,
+      "query": "If a serializer is created with salt=None, which salt actually ends up in the signing key?",
+      "gold": [
+        "src/itsdangerous/serializer.py:278-285",
+        "src/itsdangerous/signer.py:153-156"
+      ],
+      "hybrid": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/serializer.py:278-285",
+          "src/itsdangerous/serializer.py:190-234",
+          "src/itsdangerous/serializer.py:309-320",
+          "src/itsdangerous/serializer.py:159-171",
+          "src/itsdangerous/serializer.py:175-188"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "vector": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/serializer.py:278-285",
+          "src/itsdangerous/serializer.py:190-234",
+          "src/itsdangerous/serializer.py:159-171",
+          "src/itsdangerous/serializer.py:175-188",
+          "src/itsdangerous/serializer.py:124-136"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "fts": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/serializer.py:278-285",
+          "src/itsdangerous/serializer.py:190-234",
+          "src/itsdangerous/serializer.py:309-320",
+          "src/itsdangerous/signer.py:129-173",
+          "docs/concepts.rst:1-155"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      }
+    },
+    {
+      "id": "none-algorithm",
+      "type": "lookup",
+      "named": true,
+      "query": "What does the NoneAlgorithm do?",
+      "gold": [
+        "src/itsdangerous/signer.py:31-37"
+      ],
+      "hybrid": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/signer.py:31-37",
+          "src/itsdangerous/signer.py:48-64",
+          "src/itsdangerous/exc.py:22-33",
+          "docs/signer.rst:1-50",
+          "src/itsdangerous/signer.py:15-28"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "vector": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/signer.py:31-37",
+          "src/itsdangerous/signer.py:48-64",
+          "src/itsdangerous/signer.py:15-28",
+          "tests/test_itsdangerous/test_signer.py:105-109",
+          "tests/test_itsdangerous/test_signer.py:13-15"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "fts": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/signer.py:31-37",
+          "docs/signer.rst:1-50",
+          "src/itsdangerous/exc.py:22-33",
+          "src/itsdangerous/signer.py:244-256",
+          ".github/workflows/lock.yaml:1-25"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      }
+    },
+    {
+      "id": "timing-attack",
+      "type": "lookup",
+      "named": false,
+      "query": "Where does the library make sure signature comparison can't be timing-attacked?",
+      "gold": [
+        "src/itsdangerous/signer.py:24-28"
+      ],
+      "hybrid": {
+        "rank": null,
+        "file_rank": null,
+        "results": [
+          "src/itsdangerous/exc.py:36-57",
+          "docs/concepts.rst:1-155",
+          "docs/signer.rst:1-50",
+          "src/itsdangerous/exc.py:60-63",
+          "src/itsdangerous/timed.py:170-228"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 0.0,
+        "rr": 0.0
+      },
+      "vector": {
+        "rank": null,
+        "file_rank": null,
+        "results": [
+          "src/itsdangerous/exc.py:36-57",
+          "src/itsdangerous/exc.py:60-63",
+          "src/itsdangerous/timed.py:170-228",
+          "src/itsdangerous/timed.py:22-167",
+          "src/itsdangerous/exc.py:22-33"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 0.0,
+        "rr": 0.0
+      },
+      "fts": {
+        "rank": null,
+        "file_rank": 5,
+        "results": [
+          "docs/concepts.rst:1-155",
+          "docs/signer.rst:1-50",
+          "CHANGES.rst:1-185",
+          "docs/make.bat:1-36",
+          "src/itsdangerous/signer.py:31-37"
+        ],
+        "hit@1": 0.0,
+        "hit@3": 0.0,
+        "hit@5": 0.0,
+        "rr": 0.0
+      }
+    },
+    {
+      "id": "expired-not-retried",
+      "type": "explain",
+      "named": true,
+      "query": "Why doesn't TimedSerializer.loads try the remaining signers once a signature has expired?",
+      "gold": [
+        "src/itsdangerous/timed.py:185-220"
+      ],
+      "hybrid": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/timed.py:170-228",
+          "docs/timed.rst:1-29",
+          "src/itsdangerous/timed.py:22-167",
+          "docs/serializer.rst:1-113",
+          "src/itsdangerous/serializer.py:328-343"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "vector": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/timed.py:170-228",
+          "docs/timed.rst:1-29",
+          "src/itsdangerous/timed.py:22-167",
+          "src/itsdangerous/exc.py:36-57",
+          "tests/test_itsdangerous/test_timed.py:29-93"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      },
+      "fts": {
+        "rank": 1,
+        "file_rank": 1,
+        "results": [
+          "src/itsdangerous/timed.py:170-228",
+          "docs/timed.rst:1-29",
+          "docs/serializer.rst:1-113",
+          "src/itsdangerous/serializer.py:328-343",
+          "src/itsdangerous/exc.py:92-106"
+        ],
+        "hit@1": 1.0,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "rr": 1.0
+      }
+    }
+  ]
+}

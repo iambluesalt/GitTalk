@@ -101,50 +101,6 @@ class VectorDB:
             logger.error(f"Failed to add embeddings: {e}")
             return False
 
-    def search(
-        self,
-        project_id: str,
-        query_embedding: List[float],
-        n_results: int = 5,
-        where: Optional[str] = None,
-    ) -> Dict[str, Any]:
-        """Search for similar code chunks."""
-        try:
-            table = self.get_or_create_table(project_id)
-            if table.count_rows() == 0:
-                return {"documents": [[]], "metadatas": [[]], "distances": [[]]}
-
-            query = table.search(query_embedding).limit(n_results)
-            if where:
-                query = query.where(where)
-            results = query.to_list()
-
-            documents = []
-            metadatas = []
-            distances = []
-            for row in results:
-                documents.append(row.get("text", ""))
-                distances.append(row.get("_distance", 0.0))
-                metadatas.append({
-                    "id": row.get("id", ""),
-                    "file_path": row.get("file_path", ""),
-                    "language": row.get("language", ""),
-                    "function_name": row.get("function_name", ""),
-                    "class_name": row.get("class_name", ""),
-                    "line_start": row.get("line_start", 0),
-                    "line_end": row.get("line_end", 0),
-                    "chunk_type": row.get("chunk_type", ""),
-                })
-
-            return {
-                "documents": [documents],
-                "metadatas": [metadatas],
-                "distances": [distances],
-            }
-        except Exception as e:
-            logger.error(f"Search failed: {e}")
-            return {"documents": [[]], "metadatas": [[]], "distances": [[]]}
-
     def delete_by_ids(self, project_id: str, ids: List[str]) -> bool:
         """Delete specific chunks by ID."""
         if not ids:

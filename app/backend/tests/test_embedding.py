@@ -1,17 +1,20 @@
 """
 Tests for the embedding service (embedding_service.py).
 
-The transport is LangChain's OllamaEmbeddings, so what is tested here is the
-behaviour we layer on top of it: per-model task prefixes, context truncation,
-request batching, and graceful degradation when a batch fails.
-The parent client call is stubbed, so no Ollama server is needed.
+Two transports: LangChain's OllamaEmbeddings and in-process fastembed. What is
+tested here is the behaviour we layer on top of them: per-model task prefixes,
+context truncation, normalisation, request batching, and graceful degradation
+when a batch fails. Both transports are stubbed, so no Ollama server or model
+download is needed.
 """
+import numpy as np
 import pytest
 from langchain_ollama import OllamaEmbeddings
 
 from services.embedding_service import (
     MAX_EMBED_CHARS,
     EmbeddingService,
+    FastEmbedEmbeddings,
     PrefixedOllamaEmbeddings,
     resolve_task_prefixes,
 )
@@ -50,6 +53,7 @@ def embedder():
     ("nomic-embed-text",       ("search_document: ", "search_query: ")),
     ("nomic-embed-text:v1.5",  ("search_document: ", "search_query: ")),
     ("NOMIC-EMBED-TEXT",       ("search_document: ", "search_query: ")),
+    ("nomic-ai/nomic-embed-text-v1.5", ("search_document: ", "search_query: ")),
     # Models with no registered prefixes must be left untouched — prefixing a
     # model that doesn't expect one silently corrupts its vectors.
     ("mxbai-embed-large",      ("", "")),
@@ -61,7 +65,7 @@ def test_resolve_task_prefixes(model, expected):
 
 
 async def test_unprefixed_model_sends_text_verbatim(calls):
-    svc = EmbeddingService(model="mxbai-embed-large")
+    svc = EmbeddingService(model="mxbai-embed-large", provider="ollama")
     await svc.embed_texts(["def foo(): pass"])
     await svc.embed_single("how does auth work")
 
@@ -112,14 +116,14 @@ async def test_short_document_not_truncated(embedder, calls):
 # ═══════════════════════════════════════════════════════════════════════════════
 
 async def test_empty_input_makes_no_request(calls):
-    svc = EmbeddingService(batch_size=4)
+    svc = EmbeddingService(batch_size=4, provider="ollama")
     assert await svc.embed_texts([]) == []
     assert calls == []
 
 
 async def test_texts_split_into_batches(calls):
     """LangChain sends whole lists in one request, so batching stays our job."""
-    svc = EmbeddingService(batch_size=2)
+    svc = EmbeddingService(batch_size=2, provider="ollama")
     results = await svc.embed_texts([f"t{i}" for i in range(5)])
 
     assert len(results) == 5
@@ -142,7 +146,7 @@ async def test_failed_batch_retries_individually(monkeypatch):
 
     monkeypatch.setattr(OllamaEmbeddings, "aembed_documents", _fake)
 
-    svc = EmbeddingService(batch_size=3)
+    svc = EmbeddingService(batch_size=3, provider="ollama")
     results = await svc.embed_texts(["a", "b", "c"])
 
     assert attempts == [3, 1, 1, 1]  # failed batch, then one-by-one
@@ -157,15 +161,82 @@ async def test_single_failure_falls_back_to_zero_vector(monkeypatch):
 
     monkeypatch.setattr(OllamaEmbeddings, "aembed_documents", _always_fails)
 
-    svc = EmbeddingService(batch_size=2)
+    svc = EmbeddingService(batch_size=2, provider="ollama")
     results = await svc.embed_texts(["a", "b"])
 
     assert results == [[0.0] * settings.EMBEDDING_DIMENSIONS] * 2
 
 
 async def test_embed_single_delegates_to_query_path(calls):
-    svc = EmbeddingService()
+    svc = EmbeddingService(provider="ollama")
     vector = await svc.embed_single("find the router")
 
     assert calls[0] == ["search_query: find the router"]
     assert vector == [0.1, 0.2, 0.3]
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# fastembed backend
+# ═══════════════════════════════════════════════════════════════════════════════
+
+class _FakeTextEmbedding:
+    """Stands in for fastembed.TextEmbedding: vector = [len(text), 0, 0]."""
+
+    def __init__(self):
+        self.seen: list[str] = []
+
+    def embed(self, texts, batch_size=None):
+        self.seen.extend(texts)
+        for t in texts:
+            yield np.array([float(len(t)), 0.0, 0.0])
+
+
+@pytest.fixture()
+def fake_fastembed(monkeypatch):
+    fake = _FakeTextEmbedding()
+    monkeypatch.setattr(FastEmbedEmbeddings, "_get_model", lambda self: fake)
+    return fake
+
+
+async def test_fastembed_is_default_provider():
+    svc = EmbeddingService()
+    assert svc.provider == "fastembed"
+    assert isinstance(svc.embeddings, FastEmbedEmbeddings)
+
+
+async def test_fastembed_applies_nomic_prefixes(fake_fastembed):
+    svc = EmbeddingService(model="nomic-ai/nomic-embed-text-v1.5", provider="fastembed")
+    await svc.embed_texts(["def foo(): pass"])
+    await svc.embed_single("find the router")
+
+    assert fake_fastembed.seen == [
+        "search_document: def foo(): pass",
+        "search_query: find the router",
+    ]
+
+
+async def test_fastembed_truncates_long_documents(fake_fastembed):
+    svc = EmbeddingService(model="nomic-ai/nomic-embed-text-v1.5", provider="fastembed")
+    await svc.embed_texts(["a" * (MAX_EMBED_CHARS * 2)])
+    assert len(fake_fastembed.seen[0]) == len("search_document: ") + MAX_EMBED_CHARS
+
+
+async def test_fastembed_returns_unit_vectors_in_input_order(fake_fastembed):
+    """Texts are length-sorted for inference; output must follow input order."""
+    svc = EmbeddingService(model="plain-model", provider="fastembed")
+    results = await svc.embed_texts(["ccc", "a", "bb"])
+
+    assert results == [[1.0, 0.0, 0.0]] * 3  # all L2-normalised
+    assert fake_fastembed.seen == ["a", "bb", "ccc"]
+
+
+async def test_fastembed_is_available_when_model_loads(fake_fastembed):
+    assert await EmbeddingService(provider="fastembed").is_available() is True
+
+
+async def test_fastembed_unavailable_when_model_fails(monkeypatch):
+    def _boom(self):
+        raise RuntimeError("no network")
+
+    monkeypatch.setattr(FastEmbedEmbeddings, "_get_model", _boom)
+    assert await EmbeddingService(provider="fastembed").is_available() is False

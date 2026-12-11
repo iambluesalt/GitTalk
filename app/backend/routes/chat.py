@@ -34,6 +34,11 @@ def _tool_artifact(output: Any) -> list:
     return artifact or []
 
 
+# Appended to a reply that was cut off (error or client disconnect), so the
+# saved thread, and the history the agent reads next turn, shows it is partial.
+_INTERRUPTED_NOTE = "_(Reply interrupted before it finished.)_"
+
+
 # Tools the agent can call that should be surfaced to the client as live
 # activity — keep in sync with services/agent_tools.py's @tool functions.
 _VISIBLE_TOOLS = {"search_codebase", "read_file", "list_files"}
@@ -83,12 +88,15 @@ async def _run_agent(request: ChatRequest, conversation_id: str) -> StreamEvents
     # tool_start's run_id -> the seq we assigned it, so tool_end can report
     # completion of the same activity-feed entry instead of a new one.
     active_calls: dict[str, int] = {}
+    # Set by the graph's `route` node, which classifies and builds the prompt
+    intent = "unknown"
+    token_count = 0
 
     def sources_event() -> tuple[str, dict]:
         return "sources", {
             "sources": list(sources),
             "search_results_count": len(sources),
-            "token_count": run.token_count,
+            "token_count": token_count,
         }
 
     async for event in run.runnable.astream_events(
@@ -97,9 +105,17 @@ async def _run_agent(request: ChatRequest, conversation_id: str) -> StreamEvents
         kind = event["event"]
         name = event.get("name")
 
-        if kind == "on_tool_start" and name in _VISIBLE_TOOLS:
+        if kind == "on_chain_end" and name == "route":
+            output = event["data"].get("output") or {}
+            intent = output.get("intent", intent)
+            token_count = output.get("token_count", token_count)
+            # Lets the client show what is happening right away: small talk
+            # never searches, so it shouldn't say "searching".
+            yield "intent", {"intent": intent}
+
+        elif kind == "on_tool_start" and name in _VISIBLE_TOOLS:
             tool_seq += 1
-            active_calls[event["run_id"]] = tool_seq
+            active_calls[event.get("run_id", "")] = tool_seq
             tool_input = event["data"].get("input") or {}
             yield "tool_call", {
                 "seq": tool_seq,
@@ -119,7 +135,7 @@ async def _run_agent(request: ChatRequest, conversation_id: str) -> StreamEvents
                     sources.append(result_to_reference(result).model_dump())
                     sources_pending = True
             yield "tool_call", {
-                "seq": active_calls.get(event["run_id"], 0),
+                "seq": active_calls.get(event.get("run_id", ""), 0),
                 "tool": name,
                 "status": "end",
             }
@@ -139,7 +155,7 @@ async def _run_agent(request: ChatRequest, conversation_id: str) -> StreamEvents
         yield sources_event()
 
     logger.info(
-        f"Agent run finished | intent={run.intent} "
+        f"Agent run finished | intent={intent} "
         f"searches={search_calls} sources={len(sources)}"
     )
 
@@ -165,6 +181,8 @@ async def chat(request: ChatRequest):
     Send a message and receive a streaming LLM response.
 
     SSE event types:
+      - intent:    the router's decision ("code", "follow_up" or "general"),
+                   sent as soon as the graph's route node finishes
       - tool_call: agent tool activity (search_codebase / read_file / list_files),
                    emitted live as each call starts and ends
       - sources:   code references used for context (sent before the first token)
@@ -218,25 +236,47 @@ async def chat(request: ChatRequest):
             # --- Stream the answer through the agent ---
             sources_data: list[dict] = []
             full_response: list[str] = []
+            reply_saved = False
 
-            async for event, data in _run_agent(request, conversation_id):
-                if event == "sources":
-                    sources_data = data["sources"]
-                elif event == "token":
-                    full_response.append(data["token"])
-                yield SSEEvent(event=event, data=data).format()
+            def save_reply(note: str | None = None) -> float:
+                """Persist the assistant turn once; returns elapsed ms."""
+                nonlocal reply_saved
+                elapsed = (time.perf_counter() - start) * 1000
+                if reply_saved:
+                    return elapsed
+                reply_saved = True
+                text = "".join(full_response)
+                if note:
+                    text = f"{text}\n\n{note}" if text else note
+                db.add_message(
+                    conversation_id,
+                    "assistant",
+                    text,
+                    sources_json=json.dumps(sources_data) if sources_data else None,
+                    response_time_ms=elapsed,
+                )
+                return elapsed
 
-            # --- Persist assistant response ---
-            response_text = "".join(full_response)
-            elapsed_ms = (time.perf_counter() - start) * 1000
-
-            db.add_message(
-                conversation_id,
-                "assistant",
-                response_text,
-                sources_json=json.dumps(sources_data) if sources_data else None,
-                response_time_ms=elapsed_ms,
-            )
+            try:
+                async for event, data in _run_agent(request, conversation_id):
+                    if event == "sources":
+                        sources_data = data["sources"]
+                    elif event == "token":
+                        full_response.append(data["token"])
+                    yield SSEEvent(event=event, data=data).format()
+                elapsed_ms = save_reply()
+            finally:
+                # Reached without a saved reply when the agent raised, or when
+                # the client went away mid-stream (Starlette cancels the
+                # generator; CancelledError/GeneratorExit skip `except
+                # Exception`). Keep what was streamed so the thread doesn't end
+                # on an unanswered question. db is sync, so this needs no await.
+                if not reply_saved:
+                    save_reply(_INTERRUPTED_NOTE)
+                    logger.warning(
+                        f"Reply interrupted after {len(full_response)} tokens "
+                        f"(conversation {conversation_id})"
+                    )
 
             # --- Generate conversation title for new chats (fast model) ---
             conversation_title: str | None = None
@@ -298,7 +338,8 @@ async def get_conversation(project_id: str, conversation_id: str):
     if not conv or conv["project_id"] != project_id:
         raise HTTPException(status_code=404, detail="Conversation not found")
 
-    messages = db.get_conversation_messages(conversation_id)
+    # The UI reloads the whole thread, not just the agent's recent window
+    messages = db.get_conversation_messages(conversation_id, limit=1000)
     # Parse sources_json for each message
     for msg in messages:
         if msg.get("sources_json"):
