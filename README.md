@@ -1,5 +1,7 @@
 # GitTalk — Chat with any GitHub codebase
 
+[![CI](https://github.com/iambluesalt/GitTalk/actions/workflows/ci.yml/badge.svg)](https://github.com/iambluesalt/GitTalk/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 > Clone a repo, index it locally, and ask questions about the code in plain English.  
 > Indexing and search run on your machine. Only your question and the code the agent retrieves are sent to the LLM, and with a local Ollama model nothing leaves your machine at all.
 
@@ -333,6 +335,8 @@ If the model fails or the client disconnects mid-answer, whatever was streamed i
 
 ## Running Tests
 
+CI (`.github/workflows/ci.yml`) runs the backend unit tests and the frontend typecheck on every push to `main` and every pull request. It uses no API keys, so it never spends LLM quota.
+
 ```bash
 cd app/backend
 
@@ -491,3 +495,9 @@ The miss, `salt-none`, is a 6-hop cross-file question. With the flag on, the age
 - **Ollama is optional** — in Cloud mode nothing calls or probes it. Conversation titles use `llama3.2:1b` only in Hybrid/Local mode; otherwise they're the first 60 characters of the question.
 - **Two cloud providers are supported** — Gemini through `langchain-google-genai` and Groq through `langchain-groq`. Neither is a generic OpenAI-compatible client. Groq's endpoint happens to be OpenAI-compatible, so `CLOUD_API_BASE_URL` takes a full endpoint URL.
 - **Free tiers limit chat throughput** — a code question takes 2–7 model calls, so asking quickly can hit Gemini's per-minute request limit. Groq's free tier (8,000 tokens/minute) is usually too small to take over a multi-hop question, because each hop re-sends the earlier tool results.
+
+---
+
+## License
+
+[MIT](LICENSE)
