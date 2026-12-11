@@ -27,6 +27,12 @@ import {
   ChevronDown,
   Info,
   X,
+  ListOrdered,
+  Sparkles,
+  Zap,
+  SlidersHorizontal,
+  Lock,
+  FolderGit2,
 } from "lucide-react";
 import type { Route } from "./+types/settings";
 import type { HealthResponse, AppConfig, ConfigUpdate } from "~/lib/types";
@@ -43,53 +49,59 @@ export function meta({}: Route.MetaArgs) {
 
 interface FormData {
   llm_provider: string;
+  llm_route: string;
+  google_api_key: string;
+  gemini_model: string;
+  cloud_api_key: string;
+  cloud_model: string;
   ollama_base_url: string;
   ollama_model: string;
-  ollama_embed_model: string;
   ollama_timeout: number;
-  cloud_api_provider: string;
-  cloud_api_key: string;
-  cloud_api_base_url: string;
-  cloud_model: string;
   github_token: string;
   max_repo_size_mb: number;
-  clone_timeout_seconds: number;
-  max_context_tokens: number;
+  indexing_workers: number;
   max_search_results: number;
-  chunk_max_tokens: number;
   retrieval_candidates: number;
   min_relevance_score: number;
-  chunk_overlap_lines: number;
-  embedding_dimensions: number;
-  embedding_batch_size: number;
-  indexing_workers: number;
+  max_context_tokens: number;
 }
 
-const SECRET_KEYS = ["cloud_api_key", "github_token"] as const;
+const SECRET_KEYS = ["google_api_key", "cloud_api_key", "github_token"] as const;
+
+const ROUTE_LABELS: Record<string, string> = {
+  "gemini,groq": "Gemini, then Groq",
+  "groq,gemini": "Groq, then Gemini",
+  gemini: "Gemini only",
+  groq: "Groq only",
+};
+
+/** "Gemini , groq" -> "gemini,groq", matching the backend's normalisation */
+function normaliseRoute(route: string): string {
+  return route
+    .split(",")
+    .map((n) => n.trim().toLowerCase())
+    .filter(Boolean)
+    .join(",");
+}
 
 function configToForm(c: AppConfig): FormData {
   return {
     llm_provider: c.llm_provider,
+    llm_route: normaliseRoute(c.llm_route || "groq"),
+    google_api_key: "",
+    gemini_model: c.gemini_model || "",
+    cloud_api_key: "",
+    cloud_model: c.cloud_model || "",
     ollama_base_url: c.ollama_base_url,
     ollama_model: c.ollama_model,
-    ollama_embed_model: c.ollama_embed_model,
     ollama_timeout: c.ollama_timeout,
-    cloud_api_provider: c.cloud_api_provider || "",
-    cloud_api_key: "",
-    cloud_api_base_url: c.cloud_api_base_url || "",
-    cloud_model: c.cloud_model || "",
     github_token: "",
     max_repo_size_mb: c.max_repo_size_mb,
-    clone_timeout_seconds: c.clone_timeout_seconds,
-    max_context_tokens: c.max_context_tokens,
+    indexing_workers: c.indexing_workers,
     max_search_results: c.max_search_results,
-    chunk_max_tokens: c.chunk_max_tokens,
     retrieval_candidates: c.retrieval_candidates,
     min_relevance_score: c.min_relevance_score,
-    chunk_overlap_lines: c.chunk_overlap_lines,
-    embedding_dimensions: c.embedding_dimensions,
-    embedding_batch_size: c.embedding_batch_size,
-    indexing_workers: c.indexing_workers,
+    max_context_tokens: c.max_context_tokens,
   };
 }
 
@@ -122,21 +134,21 @@ const SERVICE_INFO: Record<
     description: "Stores code embeddings for hybrid search (BM25 + vector).",
     offlineHelp: "Check that the data/lancedb/ directory exists and is writable.",
   },
-  ollama: {
-    label: "Ollama (LLM)",
-    icon: Brain,
-    critical: false,
-    description: "Local language model for code Q&A.",
-    offlineHelp:
-      "Run `ollama serve` in a terminal. Then pull a model: `ollama pull qwen2.5-coder:7b`.",
-  },
   cloud_api: {
-    label: "Cloud API (Fallback)",
+    label: "Cloud LLM (Gemini / Groq)",
     icon: Cloud,
     critical: false,
-    description: "Cloud LLM fallback when Ollama is unavailable.",
+    description: "Cloud models that answer questions, in the provider order set below.",
     offlineHelp:
-      "Configure Cloud Provider, API Key, API URL, and Model in the LLM Configuration section below, then save.",
+      "Add a Gemini or Groq API key in LLM Configuration below, then save.",
+  },
+  ollama: {
+    label: "Ollama (local LLM)",
+    icon: Brain,
+    critical: false,
+    description: "Local models, used only in Hybrid or Local-only mode.",
+    offlineHelp:
+      "Only needed for Hybrid or Local only. Run `ollama serve`, then `ollama pull qwen2.5-coder:7b`.",
   },
   embedding: {
     label: "Embedding Model",
@@ -163,6 +175,7 @@ export default function SettingsPage() {
   const [form, setForm] = useState<FormData | null>(null);
   const [original, setOriginal] = useState<FormData | null>(null);
   const [secretsCleared, setSecretsCleared] = useState<Set<string>>(new Set());
+  const [showAdvanced, setShowAdvanced] = useState(false);
 
   // Save state
   const [saving, setSaving] = useState(false);
@@ -304,6 +317,26 @@ export default function SettingsPage() {
     services.metadata_db === true &&
     services.vector_db === true &&
     (services.embedding === true || services.embedding === null);
+
+  // LLM section: which rows apply to the chosen mode and provider order
+  const usesCloud = form?.llm_provider !== "ollama";
+  const usesOllama = form?.llm_provider !== "cloud";
+  const routeProviders = form ? form.llm_route.split(",") : [];
+  const routeOptions = useMemo(() => {
+    const options = Object.entries(ROUTE_LABELS).map(([value, label]) => ({ value, label }));
+    const current = form?.llm_route;
+    if (current && !(current in ROUTE_LABELS)) options.unshift({ value: current, label: current });
+    return options;
+  }, [form?.llm_route]);
+  const hasKey = (provider: string) => {
+    if (!form || !config) return false;
+    const [field, configured] =
+      provider === "gemini"
+        ? (["google_api_key", config.gemini_configured] as const)
+        : (["cloud_api_key", config.cloud_api_configured] as const);
+    return form[field] !== "" || (configured && !secretsCleared.has(field));
+  };
+  const cloudKeyReady = routeProviders.some(hasKey);
 
   // ------ render ------
   return (
@@ -515,125 +548,155 @@ export default function SettingsPage() {
               <Brain className="w-4 h-4 text-text-muted" />
               LLM Configuration
             </h2>
-            <div className="rounded-xl border border-border-subtle bg-surface overflow-hidden">
-              {/* Provider */}
-              <FormRow label="Provider Mode" icon={Cpu} hint="Hybrid uses cloud (fast) with local Ollama fallback. Cloud-only for minimum latency.">
+            <div className="rounded-xl border border-border-subtle bg-surface overflow-hidden divide-y divide-border-subtle">
+              {/* Provider mode */}
+              <FormRow label="Provider Mode" icon={Cpu} hint="Cloud: your cloud providers answer, in the order below. Hybrid: the same, with local Ollama as the last resort. Local only: everything runs on your machine through Ollama.">
                 <div className="relative">
                   <select
                     value={form.llm_provider}
-                    onChange={(e) =>
-                      set(
-                        "llm_provider",
-                        e.target.value as FormData["llm_provider"]
-                      )
-                    }
+                    onChange={(e) => set("llm_provider", e.target.value)}
                     className={cn(selectCls)}
                   >
-                    <option value="hybrid">Hybrid (Ollama + Cloud fallback)</option>
-                    <option value="ollama">Ollama only</option>
-                    <option value="cloud">Cloud API only</option>
+                    <option value="cloud">Cloud (Gemini / Groq)</option>
+                    <option value="hybrid">Hybrid (cloud, then local Ollama)</option>
+                    <option value="ollama">Local only (Ollama)</option>
                   </select>
                   <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-text-ghost pointer-events-none" />
                 </div>
               </FormRow>
 
-              {/* Ollama URL */}
-              <FormRow label="Ollama URL" icon={Server}>
-                <input
-                  type="text"
-                  value={form.ollama_base_url}
-                  onChange={(e) => set("ollama_base_url", e.target.value)}
-                  placeholder="http://localhost:11434"
-                  className={monoCls}
-                />
-              </FormRow>
+              {usesCloud && (
+                <>
+                  {/* Provider order */}
+                  <FormRow label="Provider Order" icon={ListOrdered} hint="The first provider answers. If it fails or hits its rate limit, the next one takes over, and a rate-limited provider is skipped for a minute.">
+                    <div className="relative">
+                      <select
+                        value={form.llm_route}
+                        onChange={(e) => set("llm_route", e.target.value)}
+                        className={cn(selectCls)}
+                      >
+                        {routeOptions.map((o) => (
+                          <option key={o.value} value={o.value}>
+                            {o.label}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-text-ghost pointer-events-none" />
+                    </div>
+                  </FormRow>
 
-              {/* Chat Model */}
-              <FormRow label="Chat Model" icon={Brain} hint="Local Ollama model for code Q&A. Used as fallback in hybrid mode.">
-                <input
-                  type="text"
-                  value={form.ollama_model}
-                  onChange={(e) => set("ollama_model", e.target.value)}
-                  placeholder="qwen2.5-coder:7b"
-                  className={monoCls}
-                />
-              </FormRow>
+                  {routeProviders.includes("gemini") && (
+                    <>
+                      <FormRow label="Gemini API Key" icon={Key} hint="Free key from aistudio.google.com/apikey">
+                        <SecretInput
+                          value={form.google_api_key}
+                          onChange={(v) => set("google_api_key", v)}
+                          configured={config.gemini_configured}
+                          cleared={secretsCleared.has("google_api_key")}
+                          onClear={() => clearSecret("google_api_key")}
+                          placeholder="AIza..."
+                        />
+                      </FormRow>
+                      <FormRow label="Gemini Model" icon={Sparkles}>
+                        <input
+                          type="text"
+                          value={form.gemini_model}
+                          onChange={(e) => set("gemini_model", e.target.value)}
+                          placeholder="gemini-3.5-flash-lite"
+                          className={monoCls}
+                        />
+                      </FormRow>
+                    </>
+                  )}
 
-              {/* Embed Model */}
-              <FormRow label="Embed Model" icon={Layers} hint="Must match the model used during indexing. Changing requires re-index.">
-                <input
-                  type="text"
-                  value={form.ollama_embed_model}
-                  onChange={(e) => set("ollama_embed_model", e.target.value)}
-                  placeholder="nomic-embed-text"
-                  className={monoCls}
-                />
-              </FormRow>
+                  {routeProviders.includes("groq") && (
+                    <>
+                      <FormRow label="Groq API Key" icon={Key} hint="Free key from console.groq.com/keys">
+                        <SecretInput
+                          value={form.cloud_api_key}
+                          onChange={(v) => set("cloud_api_key", v)}
+                          configured={config.cloud_api_configured}
+                          cleared={secretsCleared.has("cloud_api_key")}
+                          onClear={() => clearSecret("cloud_api_key")}
+                          placeholder="gsk_..."
+                        />
+                      </FormRow>
+                      <FormRow label="Groq Model" icon={Zap}>
+                        <input
+                          type="text"
+                          value={form.cloud_model}
+                          onChange={(e) => set("cloud_model", e.target.value)}
+                          placeholder="openai/gpt-oss-120b"
+                          className={monoCls}
+                        />
+                      </FormRow>
+                    </>
+                  )}
+                </>
+              )}
 
-              {/* Ollama Timeout */}
-              <FormRow label="Ollama Timeout" icon={Timer} hint="Low: 30s (fast models) · Med: 120s · High: 300s (large models)">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    value={form.ollama_timeout}
-                    onChange={(e) =>
-                      set("ollama_timeout", parseInt(e.target.value) || 0)
-                    }
-                    min={10}
-                    max={600}
-                    className={cn(inputCls, "w-24 font-mono text-xs")}
-                  />
-                  <span className="text-xs text-text-ghost">seconds</span>
-                </div>
-              </FormRow>
+              {usesOllama && (
+                <>
+                  <FormRow label="Ollama URL" icon={Server}>
+                    <input
+                      type="text"
+                      value={form.ollama_base_url}
+                      onChange={(e) => set("ollama_base_url", e.target.value)}
+                      placeholder="http://localhost:11434"
+                      className={monoCls}
+                    />
+                  </FormRow>
+                  <FormRow label="Ollama Model" icon={Brain} hint={form.llm_provider === "hybrid" ? "Local model used only when every cloud provider fails." : "Local model that answers every question."}>
+                    <input
+                      type="text"
+                      value={form.ollama_model}
+                      onChange={(e) => set("ollama_model", e.target.value)}
+                      placeholder="qwen2.5-coder:7b"
+                      className={monoCls}
+                    />
+                  </FormRow>
+                  <FormRow label="Ollama Timeout" icon={Timer} hint="Small models: 30s · 7B models: 120s · Large models: 300s">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        value={form.ollama_timeout}
+                        onChange={(e) =>
+                          set("ollama_timeout", parseInt(e.target.value) || 0)
+                        }
+                        min={10}
+                        max={600}
+                        className={cn(inputCls, "w-24 font-mono text-xs")}
+                      />
+                      <span className="text-xs text-text-ghost">seconds</span>
+                    </div>
+                  </FormRow>
+                </>
+              )}
+            </div>
 
-              {/* Cloud API Provider */}
-              <FormRow label="Cloud Provider" icon={Cloud}>
-                <input
-                  type="text"
-                  value={form.cloud_api_provider}
-                  onChange={(e) => set("cloud_api_provider", e.target.value)}
-                  placeholder="e.g. gemini, openrouter"
-                  className={monoCls}
-                />
-              </FormRow>
+            {usesCloud && !cloudKeyReady && (
+              <div className="mt-2 flex items-start gap-2 px-3 py-2 rounded-lg border border-amber/20 bg-amber/5">
+                <AlertTriangle className="w-3.5 h-3.5 text-amber shrink-0 mt-0.5" />
+                <p className="text-xs text-text-secondary">
+                  None of the providers in the order above has an API key yet, so
+                  {form.llm_provider === "hybrid" ? " every answer will come from Ollama" : " chat won't work"} until you add one.
+                </p>
+              </div>
+            )}
+          </section>
+        )}
 
-              {/* Cloud API Key */}
-              <FormRow label="Cloud API Key" icon={Key}>
-                <SecretInput
-                  value={form.cloud_api_key}
-                  onChange={(v) => set("cloud_api_key", v)}
-                  configured={config.cloud_api_configured}
-                  cleared={secretsCleared.has("cloud_api_key")}
-                  onClear={() => clearSecret("cloud_api_key")}
-                  placeholder="Enter API key"
-                />
-              </FormRow>
-
-              {/* Cloud API URL */}
-              <FormRow label="Cloud API URL" icon={Server}>
-                <input
-                  type="text"
-                  value={form.cloud_api_base_url}
-                  onChange={(e) => set("cloud_api_base_url", e.target.value)}
-                  placeholder="https://..."
-                  className={monoCls}
-                />
-              </FormRow>
-
-              {/* Cloud Model */}
-              <FormRow label="Cloud Model" icon={Brain} hint="e.g. gemini-2.5-flash (fastest), gemini-2.0-flash, gpt-4o-mini">
-                <input
-                  type="text"
-                  value={form.cloud_model}
-                  onChange={(e) => set("cloud_model", e.target.value)}
-                  placeholder="e.g. gemini-2.0-flash"
-                  className={monoCls}
-                />
-              </FormRow>
-
-              {/* GitHub Token */}
-              <FormRow label="GitHub Token" icon={Key} last>
+        {/* ============================================================== */}
+        {/*  Repositories & Indexing  (editable)                           */}
+        {/* ============================================================== */}
+        {config && form && (
+          <section className="mb-8 animate-fade-in stagger-3">
+            <h2 className="font-display font-700 text-base text-text-primary mb-4 flex items-center gap-2">
+              <FolderGit2 className="w-4 h-4 text-text-muted" />
+              Repositories & Indexing
+            </h2>
+            <div className="rounded-xl border border-border-subtle bg-surface overflow-hidden divide-y divide-border-subtle">
+              <FormRow label="GitHub Token" icon={Key} hint="Only needed for private repositories or to avoid GitHub's anonymous rate limit.">
                 <SecretInput
                   value={form.github_token}
                   onChange={(v) => set("github_token", v)}
@@ -643,170 +706,8 @@ export default function SettingsPage() {
                   placeholder="ghp_... (enables private repos)"
                 />
               </FormRow>
-            </div>
-          </section>
-        )}
 
-        {/* ============================================================== */}
-        {/*  Search & RAG  (editable)                                      */}
-        {/* ============================================================== */}
-        {config && form && (
-          <section className="mb-8 animate-fade-in stagger-3">
-            <h2 className="font-display font-700 text-base text-text-primary mb-4 flex items-center gap-2">
-              <Search className="w-4 h-4 text-text-muted" />
-              Search & RAG
-            </h2>
-            <div className="rounded-xl border border-border-subtle bg-surface overflow-hidden">
-              {/* Context Window */}
-              <FormRow label="Context Window" icon={Layers} hint="Low: 4096 · Med: 16384 · High: 32768+ — larger = more code context per query">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    value={form.max_context_tokens}
-                    onChange={(e) =>
-                      set(
-                        "max_context_tokens",
-                        parseInt(e.target.value) || 0
-                      )
-                    }
-                    min={1024}
-                    max={65536}
-                    step={1024}
-                    className={cn(inputCls, "w-28 font-mono text-xs")}
-                  />
-                  <span className="text-xs text-text-ghost">tokens</span>
-                </div>
-              </FormRow>
-
-              {/* Search Results */}
-              <FormRow label="Search Results" icon={Search} hint="Top: Low 3 (focused) · Med 8 · High 15 (broad). Candidates: Low 10 · Med 30 · High 100 (re-ranking pool)">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-text-ghost">Top</span>
-                  <input
-                    type="number"
-                    value={form.max_search_results}
-                    onChange={(e) =>
-                      set(
-                        "max_search_results",
-                        parseInt(e.target.value) || 0
-                      )
-                    }
-                    min={1}
-                    max={50}
-                    className={cn(inputCls, "w-20 font-mono text-xs")}
-                  />
-                  <span className="text-xs text-text-ghost">from</span>
-                  <input
-                    type="number"
-                    value={form.retrieval_candidates}
-                    onChange={(e) =>
-                      set(
-                        "retrieval_candidates",
-                        parseInt(e.target.value) || 0
-                      )
-                    }
-                    min={5}
-                    max={200}
-                    className={cn(inputCls, "w-20 font-mono text-xs")}
-                  />
-                  <span className="text-xs text-text-ghost">candidates</span>
-                </div>
-              </FormRow>
-
-              {/* Min Relevance Score */}
-              <FormRow label="Min Relevance" icon={Search} hint="Low: 0.05 (permissive) · Med: 0.15 (balanced) · High: 0.35 (strict) — filters weak matches from results">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    value={form.min_relevance_score}
-                    onChange={(e) =>
-                      set(
-                        "min_relevance_score",
-                        parseFloat(e.target.value) || 0
-                      )
-                    }
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    className={cn(inputCls, "w-24 font-mono text-xs")}
-                  />
-                  <span className="text-xs text-text-ghost">threshold (0–1)</span>
-                </div>
-              </FormRow>
-
-              {/* Chunk Size */}
-              <FormRow label="Chunk Size" icon={HardDrive} hint="Low: 300 (precise) · Med: 800 (balanced) · High: 2000 (full functions) — tokens per code chunk">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    value={form.chunk_max_tokens}
-                    onChange={(e) =>
-                      set("chunk_max_tokens", parseInt(e.target.value) || 0)
-                    }
-                    min={100}
-                    max={5000}
-                    step={100}
-                    className={cn(inputCls, "w-24 font-mono text-xs")}
-                  />
-                  <span className="text-xs text-text-ghost">tokens max</span>
-                </div>
-              </FormRow>
-
-              {/* Chunk Overlap */}
-              <FormRow label="Chunk Overlap" icon={Layers} hint="Low: 0 · Med: 3 · High: 8 — lines shared between split chunks to preserve context at boundaries">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    value={form.chunk_overlap_lines}
-                    onChange={(e) =>
-                      set(
-                        "chunk_overlap_lines",
-                        parseInt(e.target.value) || 0
-                      )
-                    }
-                    min={0}
-                    max={20}
-                    className={cn(inputCls, "w-20 font-mono text-xs")}
-                  />
-                  <span className="text-xs text-text-ghost">lines</span>
-                </div>
-              </FormRow>
-
-              {/* Embedding Dimensions */}
-              <FormRow label="Embed Dims" icon={Cpu} hint="768 for nomic-embed-text, 1536 for text-embedding-3-large. Must match model output. Batch: Low 16 · Med 64 · High 256">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    value={form.embedding_dimensions}
-                    onChange={(e) =>
-                      set(
-                        "embedding_dimensions",
-                        parseInt(e.target.value) || 0
-                      )
-                    }
-                    min={128}
-                    max={4096}
-                    className={cn(inputCls, "w-24 font-mono text-xs")}
-                  />
-                  <span className="text-xs text-text-ghost">dims, batch</span>
-                  <input
-                    type="number"
-                    value={form.embedding_batch_size}
-                    onChange={(e) =>
-                      set(
-                        "embedding_batch_size",
-                        parseInt(e.target.value) || 0
-                      )
-                    }
-                    min={1}
-                    max={512}
-                    className={cn(inputCls, "w-20 font-mono text-xs")}
-                  />
-                </div>
-              </FormRow>
-
-              {/* Max Repo Size */}
-              <FormRow label="Max Repo Size" icon={GitBranch} hint="Low: 50MB · Med: 200MB · High: 1000MB — maximum allowed clone size">
+              <FormRow label="Max Repo Size" icon={GitBranch} hint="Clones larger than this are refused. Small: 50MB · Typical: 200MB · Large: 1000MB">
                 <div className="flex items-center gap-2">
                   <input
                     type="number"
@@ -822,8 +723,7 @@ export default function SettingsPage() {
                 </div>
               </FormRow>
 
-              {/* Indexing Workers */}
-              <FormRow label="Indexing Workers" icon={Server} last hint="Low: 1 (less CPU) · Med: 4 (balanced) · High: 8+ (faster indexing, CPU intensive)">
+              <FormRow label="Indexing Workers" icon={Server} hint="Parallel processes for parsing files while indexing. 1: lightest on CPU · 4: balanced · 8+: fastest">
                 <input
                   type="number"
                   value={form.indexing_workers}
@@ -835,6 +735,115 @@ export default function SettingsPage() {
                   className={cn(inputCls, "w-20 font-mono text-xs")}
                 />
               </FormRow>
+            </div>
+          </section>
+        )}
+
+        {/* ============================================================== */}
+        {/*  Search & RAG  (editable)                                      */}
+        {/* ============================================================== */}
+        {config && form && (
+          <section className="mb-8 animate-fade-in stagger-3">
+            <h2 className="font-display font-700 text-base text-text-primary mb-4 flex items-center gap-2">
+              <Search className="w-4 h-4 text-text-muted" />
+              Search & RAG
+            </h2>
+            <div className="rounded-xl border border-border-subtle bg-surface overflow-hidden divide-y divide-border-subtle">
+              {/* Search Results */}
+              <FormRow label="Search Results" icon={Search} hint="How many code chunks each search hands the agent, picked from a larger pool of candidates ranked by hybrid (keyword + semantic) search.">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-text-ghost">Top</span>
+                  <input
+                    type="number"
+                    value={form.max_search_results}
+                    onChange={(e) =>
+                      set("max_search_results", parseInt(e.target.value) || 0)
+                    }
+                    min={1}
+                    max={50}
+                    className={cn(inputCls, "w-20 font-mono text-xs")}
+                  />
+                  <span className="text-xs text-text-ghost">from</span>
+                  <input
+                    type="number"
+                    value={form.retrieval_candidates}
+                    onChange={(e) =>
+                      set("retrieval_candidates", parseInt(e.target.value) || 0)
+                    }
+                    min={5}
+                    max={200}
+                    className={cn(inputCls, "w-20 font-mono text-xs")}
+                  />
+                  <span className="text-xs text-text-ghost">candidates</span>
+                </div>
+              </FormRow>
+
+              {/* Min Relevance Score */}
+              <FormRow label="Min Relevance" icon={Search} hint="Scores are relative within each search: the best match is 1, the weakest 0. 0 keeps everything; 0.1–0.2 drops the weakest tail.">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    value={form.min_relevance_score}
+                    onChange={(e) =>
+                      set("min_relevance_score", parseFloat(e.target.value) || 0)
+                    }
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    className={cn(inputCls, "w-24 font-mono text-xs")}
+                  />
+                  <span className="text-xs text-text-ghost">threshold (0–1)</span>
+                </div>
+              </FormRow>
+
+              {/* Embeddings — read-only */}
+              <FormRow label="Embeddings" icon={Layers} hint="Set in .env (EMBEDDING_PROVIDER, FASTEMBED_MODEL, EMBEDDING_DIMENSIONS). Changing the embedding model means re-indexing every project, so it isn't editable here.">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="font-mono text-xs text-text-secondary truncate">
+                    {config.embedding_model}
+                  </span>
+                  <span className="text-[10px] font-mono text-text-ghost shrink-0">
+                    {config.embedding_provider} · {config.embedding_dimensions} dims
+                  </span>
+                  <Lock className="w-3 h-3 text-text-ghost shrink-0 ml-auto" />
+                </div>
+              </FormRow>
+
+              {/* Advanced */}
+              <button
+                type="button"
+                onClick={() => setShowAdvanced((v) => !v)}
+                aria-expanded={showAdvanced}
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-xs text-text-muted hover:text-text-secondary hover:bg-elevated/30 transition-colors"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5 text-text-ghost" />
+                Advanced
+                <ChevronDown
+                  className={cn(
+                    "w-3 h-3 ml-auto transition-transform",
+                    showAdvanced && "rotate-180"
+                  )}
+                />
+              </button>
+
+              {showAdvanced && (
+                <FormRow label="Context Window" icon={Layers} hint="Token budget for the system prompt, repository map and chat history; what's left goes to search results. Keep it at or below your model's context window.">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      value={form.max_context_tokens}
+                      onChange={(e) =>
+                        set("max_context_tokens", parseInt(e.target.value) || 0)
+                      }
+                      min={1024}
+                      max={65536}
+                      step={1024}
+                      className={cn(inputCls, "w-28 font-mono text-xs")}
+                    />
+                    <span className="text-xs text-text-ghost">tokens</span>
+                  </div>
+                </FormRow>
+              )}
             </div>
           </section>
         )}
@@ -858,21 +867,21 @@ export default function SettingsPage() {
             <div className="space-y-3">
               <HelpStep
                 step="1"
-                title="Start Ollama"
-                code="ollama serve"
-                description="Download from ollama.com if not installed."
+                title="Add a cloud API key"
+                code="Gemini: aistudio.google.com/apikey   ·   Groq: console.groq.com/keys"
+                description="Paste it into LLM Configuration above and save. Both have free tiers; adding both gives you a fallback when one hits its rate limit."
               />
               <HelpStep
                 step="2"
-                title="Pull models"
-                code="ollama pull qwen2.5-coder:7b && ollama pull nomic-embed-text"
-                description="Chat model + embedding model for code search."
+                title="Clone and index a repository"
+                code="Home → paste a GitHub URL → Index"
+                description="Embeddings are computed locally with fastembed. The model downloads once, on first use."
               />
               <HelpStep
                 step="3"
-                title="(Optional) Add cloud fallback"
-                code="Fill in Cloud Provider, API Key, API URL, and Cloud Model above, then click Save Changes."
-                description="Supports any OpenAI-compatible endpoint (Gemini, OpenRouter, Groq, etc.)."
+                title="(Optional) Run models locally"
+                code="ollama serve && ollama pull qwen2.5-coder:7b"
+                description="Then set Provider Mode to Hybrid (local as a last resort) or Local only."
               />
             </div>
           </div>
@@ -941,21 +950,15 @@ function FormRow({
   icon: Icon,
   children,
   hint,
-  last,
 }: {
   label: string;
   icon: typeof Server;
   children: React.ReactNode;
   hint?: string;
-  last?: boolean;
 }) {
+  // Rows sit in a `divide-y` container, which draws the separators
   return (
-    <div
-      className={cn(
-        "flex items-center gap-3 px-4 py-3",
-        !last && "border-b border-border-subtle"
-      )}
-    >
+    <div className="flex items-center gap-3 px-4 py-3">
       <Icon className="w-3.5 h-3.5 text-text-ghost shrink-0" />
       <span className="text-xs text-text-muted w-32 shrink-0 flex items-center gap-1.5">
         {label}
